@@ -315,7 +315,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { BASE_URL } from './apiConfig'; 
+import { BASE_URL } from './apiConfig';
 
 const { width } = Dimensions.get('window');
 
@@ -400,7 +400,7 @@ export default function OTPVerification() {
     console.log('Verifying OTP:', entered);
 
     try {
-      const res = await fetch(`${BASE_URL}/register/verify?token=${entered}`, {
+      const res = await fetch(`${BASE_URL}/user/verify?token=${entered}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
@@ -414,6 +414,7 @@ export default function OTPVerification() {
 
         console.log('Storing token and navigating...');
         await AsyncStorage.setItem('userToken', token);
+        await AsyncStorage.setItem('FirstName', data.data.firstName);
         router.replace('/main/index1');
       } else {
         console.error('Token missing or verification failed');

@@ -1,270 +1,74 @@
-// import React, { useEffect, useState } from 'react';
-// import {
-//   View,
-//   Text,
-//   TouchableOpacity,
-//   StyleSheet,
-//   ImageBackground,
-//   StatusBar,
-//   Dimensions,
-//   Platform,
-//   ActivityIndicator,
-// } from 'react-native';
-// import { useRouter } from 'expo-router';
-// import { Ionicons } from '@expo/vector-icons';
-// import Swiper from 'react-native-swiper';
-// import AsyncStorage from '@react-native-async-storage/async-storage';
-// import { useFonts } from 'expo-font';
-// import * as SplashScreen from 'expo-splash-screen';
 
-// const { height: screenHeight, width: screenWidth } = Dimensions.get('screen');
-
-// const images = [
-//   'https://images.pexels.com/photos/1666816/pexels-photo-1666816.jpeg',
-//   'https://images.pexels.com/photos/267559/pexels-photo-267559.jpeg',
-// ];
-
-// // Safe atob fallback
-// const atob = global.atob
-//   ? global.atob
-//   : (input) => {
-//       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
-//       let str = input.replace(/=+$/, '');
-//       let output = '';
-//       if (str.length % 4 === 1) {
-//         throw new Error("'atob' failed: The string to be decoded is not correctly encoded.");
-//       }
-//       for (let bc = 0, bs = 0, buffer, idx = 0; (buffer = str.charAt(idx++)); ) {
-//         buffer = chars.indexOf(buffer);
-//         bs = bc % 4 ? bs * 64 + buffer : buffer;
-//         bc++;
-//         if (bc % 4) {
-//           output += String.fromCharCode(255 & (bs >> ((-2 * bc) & 6)));
-//         }
-//       }
-//       return output;
-//     };
-
-// const isTokenExpired = (token) => {
-//   if (!token) return true;
-//   try {
-//     const payloadBase64 = token.split('.')[1];
-//     const decodedPayload = JSON.parse(atob(payloadBase64));
-//     const exp = decodedPayload.exp;
-//     return !exp || exp < Math.floor(Date.now() / 1000);
-//   } catch {
-//     return true;
-//   }
-// };
-
-// export default function GetStarted() {
-//   const router = useRouter();
-//   const [appIsReady, setAppIsReady] = useState(false);
-
-//   const [fontsLoaded] = useFonts({
-//     GothamBold: require('../assets/fonts/Gotham-Bold.ttf'),
-//     GothamLight: require('../assets/fonts/Gotham-Light.ttf'),
-//     GothamRegular: require('../assets/fonts/Gotham-Book.otf'),
-//     GothamMedium: require('../assets/fonts/Gotham-Medium.ttf'),
-//   });
-
-//   useEffect(() => {
-//     async function prepare() {
-//       try {
-//         await SplashScreen.preventAutoHideAsync();
-
-//         // Wait for fonts
-//         if (!fontsLoaded) return;
-
-//         // Check token
-//         const userToken = await AsyncStorage.getItem('userToken');
-//         if (userToken && !isTokenExpired(userToken)) {
-//           router.replace('/main/index1');
-//         }
-
-//         // Delay to simulate loading if needed
-//         await new Promise((resolve) => setTimeout(resolve, 300));
-//       } catch (e) {
-//         console.warn(e);
-//       } finally {
-//         setAppIsReady(true);
-//         await SplashScreen.hideAsync();
-//       }
-//     }
-
-//     prepare();
-//   }, [fontsLoaded]);
-
-//   if (!appIsReady || !fontsLoaded) {
-//     return null; // Let SplashScreen stay
-//   }
-
-//   return (
-//     <View style={styles.container}>
-//       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
-
-//       <View style={styles.swiperContainer}>
-//         <Swiper
-//           autoplay
-//           autoplayTimeout={4}
-//           loop
-//           showsPagination
-//           dotStyle={styles.dot}
-//           activeDotStyle={styles.activeDot}
-//           paginationStyle={styles.pagination}
-//         >
-//           {images.map((uri, index) => (
-//             <ImageBackground
-//               key={index}
-//               source={{ uri }}
-//               resizeMode="cover"
-//               style={styles.fullscreenImage}
-//             >
-//               <View style={styles.overlay} />
-//             </ImageBackground>
-//           ))}
-//         </Swiper>
-//       </View>
-
-//       <View style={styles.overlayContent}>
-//         <View style={styles.textWrapper}>
-//           <Text style={styles.heading}>Welcome to</Text>
-//           <Text style={styles.appName}>Sadaka App</Text>
-//           <Text style={styles.subText}>Connect. Worship. Grow Together.</Text>
-//         </View>
-
-//         <TouchableOpacity style={styles.button} onPress={() => router.push('/register')}>
-//           <Text style={styles.buttonText}>Get Started</Text>
-//           <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 6 }} />
-//         </TouchableOpacity>
-//       </View>
-//     </View>
-//   );
-// }
-
-// const styles = StyleSheet.create({
-//   container: { flex: 1, backgroundColor: '#000' },
-//   swiperContainer: { position: 'absolute', width: screenWidth, height: screenHeight },
-//   fullscreenImage: { width: screenWidth, height: screenHeight },
-//   overlay: {
-//     position: 'absolute',
-//     top: 0,
-//     left: 0,
-//     right: 0,
-//     bottom: 0,
-//     backgroundColor: 'rgba(0,0,0,0.5)',
-//   },
-//   overlayContent: {
-//     ...StyleSheet.absoluteFillObject,
-//     paddingHorizontal: 24,
-//     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) + 20 : 40,
-//     paddingBottom: 40,
-//   },
-//   textWrapper: { alignItems: 'center' },
-//   heading: {
-//     fontSize: 22,
-//     color: '#fff',
-//     marginBottom: 6,
-//     letterSpacing: 1,
-//     fontFamily: 'GothamLight',
-//   },
-//   appName: {
-//     fontSize: 42,
-//     color: '#FF8C00',
-//     letterSpacing: 1,
-//     fontFamily: 'GothamBold',
-//   },
-//   subText: {
-//     marginTop: 10,
-//     fontSize: 14,
-//     color: '#fefefe',
-//     textAlign: 'center',
-//     paddingHorizontal: 30,
-//     lineHeight: 20,
-//     fontFamily: 'GothamRegular',
-//   },
-//   button: {
-//     backgroundColor: '#FF8C00',
-//     flexDirection: 'row',
-//     justifyContent: 'center',
-//     alignItems: 'center',
-//     paddingVertical: 14,
-//     borderRadius: 12,
-//     marginHorizontal: 20,
-//     shadowColor: '#000',
-//     shadowOpacity: 0.12,
-//     shadowOffset: { width: 0, height: 3 },
-//     shadowRadius: 5,
-//     elevation: 5,
-//     position: 'absolute',
-//     bottom: 40,
-//     left: 24,
-//     right: 24,
-//   },
-//   buttonText: {
-//     color: '#fff',
-//     fontSize: 16,
-//     fontFamily: 'GothamBold',
-//   },
-//   pagination: { bottom: 80 },
-//   dot: {
-//     backgroundColor: 'rgba(255,255,255,0.3)',
-//     width: 6,
-//     height: 6,
-//     borderRadius: 3,
-//     marginHorizontal: 2,
-//   },
-//   activeDot: {
-//     backgroundColor: '#FF8C00',
-//     width: 7,
-//     height: 7,
-//     borderRadius: 3.5,
-//     marginHorizontal: 2,
-//   },
-// });
-import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ImageBackground,
-  StatusBar,
-  Dimensions,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
-import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Swiper from 'react-native-swiper';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
+import { useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Dimensions,
+  Image,
+  ImageBackground,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useColorScheme,
+  View,
+} from 'react-native';
+import Swiper from 'react-native-swiper';
+
+// Polyfill for setImmediate to fix swiper error
+if (typeof setImmediate === 'undefined') {
+  global.setImmediate = (callback) => setTimeout(callback, 0);
+}
+
+// Ensure images are correctly referenced
+const images = [
+  require('../assets/images/onboarding1.jpg'),
+  require('../assets/images/onboarding2.jpg'),
+  require('../assets/images/onboarding3.jpg'),
+];
+
+// Fallback image in case of loading issues
+const fallbackImage = require('../assets/images/onboarding1.jpg');
 
 const { height: screenHeight, width: screenWidth } = Dimensions.get('screen');
 
-const images = [
-  'https://images.pexels.com/photos/1666816/pexels-photo-1666816.jpeg',
-  'https://images.pexels.com/photos/267559/pexels-photo-267559.jpeg',
-];
+const translations = {
+  en: {
+    loaderText: 'Simplify the way you give and manage church donations, tithes and offeings.',
+    buttonText: 'Get Started',
+    skip: 'Skip',
+    language: 'SW',
+    slide1: { heading: 'Join Live Church Service', subText: 'Tune into live-streamed services and special events.' },
+    slide2: { heading: 'Easily Manage Donations', subText: 'Track your offerings, tithes and donations in one place.' },
+    slide3: { heading: 'Stay Updated With Church News', subText: 'Get real-time updates, event reminders and more' },
+  },
+  sw: {
+    loaderText: 'Rahisisha jinsi unavyotoa na kusimamia michango ya kanisa, zaka na sadaka.',
+    buttonText: 'Anza',
+    skip: 'Ruka',
+    language: 'EN',
+    slide1: { heading: 'Jiunge na Huduma ya Mazungumzo ya Moja kwa Moja', subText: 'Pokea huduma za moja kwa moja na matukio maalum.' },
+    slide2: { heading: 'Simamia Michango kwa Urahisi', subText: 'Fuatilia sadaka, zaka na michango yako katika sehemu moja.' },
+    slide3: { heading: 'Simamia Michango kwa Urahisi', subText: 'Fuatilia sadaka, zaka na michango yako katika sehemu moja.' },
+  },
+};
 
-// Safe atob fallback
 const atob = global.atob
   ? global.atob
   : (input) => {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
       let str = input.replace(/=+$/, '');
       let output = '';
-      if (str.length % 4 === 1) {
-        throw new Error("'atob' failed: The string to be decoded is not correctly encoded.");
-      }
+      if (str.length % 4 === 1) throw new Error("'atob' failed");
       for (let bc = 0, bs = 0, buffer, idx = 0; (buffer = str.charAt(idx++)); ) {
         buffer = chars.indexOf(buffer);
         bs = bc % 4 ? bs * 64 + buffer : buffer;
         bc++;
-        if (bc % 4) {
-          output += String.fromCharCode(255 & (bs >> ((-2 * bc) & 6)));
-        }
+        if (bc % 4) output += String.fromCharCode(255 & (bs >> ((-2 * bc) & 6)));
       }
       return output;
     };
@@ -284,12 +88,21 @@ const isTokenExpired = (token) => {
 export default function GetStarted() {
   const router = useRouter();
   const [appIsReady, setAppIsReady] = useState(false);
+  const [language, setLanguage] = useState('en');
+  const [isDarkMode, setIsDarkMode] = useState(false); // Default to light mode
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const systemTheme = useColorScheme();
+  const swiperRef = useRef(null);
 
   const [fontsLoaded] = useFonts({
     GothamBold: require('../assets/fonts/Gotham-Bold.ttf'),
     GothamLight: require('../assets/fonts/Gotham-Light.ttf'),
     GothamRegular: require('../assets/fonts/Gotham-Book.otf'),
     GothamMedium: require('../assets/fonts/Gotham-Medium.ttf'),
+    PoppinsMedium: require('../assets/fonts/Poppins-Medium.ttf'),
+    PoppinsRegular: require('../assets/fonts/Poppins-Regular.ttf'),
+    DMSansRegular: require('../assets/fonts/DMSans-Regular.ttf'),
+
   });
 
   useEffect(() => {
@@ -297,19 +110,30 @@ export default function GetStarted() {
       try {
         await SplashScreen.preventAutoHideAsync();
 
-        // Wait for fonts
-        if (!fontsLoaded) return;
+        const savedLanguage = await AsyncStorage.getItem('language');
+        if (savedLanguage) setLanguage(savedLanguage);
 
-        // Check token
-        const userToken = await AsyncStorage.getItem('userToken');
-        if (userToken && !isTokenExpired(userToken)) {
-          router.replace('/main/index1');
+        const savedTheme = await AsyncStorage.getItem('theme');
+        if (savedTheme) {
+          setIsDarkMode(savedTheme === 'dark');
+        } else {
+          setIsDarkMode(false); // Ensure light mode is default
         }
 
-        // Delay to simulate loading if needed
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        const userToken = await AsyncStorage.getItem('userToken');
+
+        await Promise.all([
+          fontsLoaded ? Promise.resolve() : new Promise(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 3000000)),
+        ]);
+
+        if (userToken && !isTokenExpired(userToken)) {
+          console.log('Valid token found, navigating to /main/index1');
+          router.replace('/main/index1');
+ 
+        }
       } catch (e) {
-        console.warn(e);
+        console.warn('Error during app preparation:', e);
       } finally {
         setAppIsReady(true);
         await SplashScreen.hideAsync();
@@ -319,51 +143,105 @@ export default function GetStarted() {
     prepare();
   }, [fontsLoaded]);
 
+  const toggleLanguage = async () => {
+    const newLang = language === 'en' ? 'sw' : 'en';
+    setLanguage(newLang);
+    await AsyncStorage.setItem('language', newLang);
+    console.log('Language toggled to:', newLang);
+  };
+
+  const toggleTheme = async () => {
+    const newTheme = !isDarkMode ? 'dark' : 'light';
+    setIsDarkMode(!isDarkMode);
+    await AsyncStorage.setItem('theme', newTheme);
+    console.log('Theme toggled to:', newTheme);
+  };
+
+  // Handle navigation to the next slide or register screen
+const handleNext = () => {
+  console.log('Navigating directly to /role');
+  router.push('/role');
+};
+
+  const themeStyles = isDarkMode ? darkStyles : lightStyles;
+
   if (!appIsReady || !fontsLoaded) {
     return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#FF8C00" />
-        <Text style={styles.loaderText}>Sadaka App</Text>
+      <View style={themeStyles.loaderContainer}>
+        <Image
+          source={require('../assets/images/Sadaka App Logo.png')}
+          style={themeStyles.loaderLogo}
+          resizeMode="contain"
+          onError={(e) => console.warn('Error loading logo:', e.nativeEvent.error)}
+        />
+        <Text style={themeStyles.loaderText}>{translations[language].loaderText}</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+    <View style={themeStyles.container}>
+      <StatusBar
+        translucent
+        backgroundColor="transparent"
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+      />
 
-      <View style={styles.swiperContainer}>
+      <View style={themeStyles.swiperContainer}>
         <Swiper
-          autoplay
-          autoplayTimeout={4}
-          loop
+          ref={swiperRef}
+          loop={false}
           showsPagination
-          dotStyle={styles.dot}
-          activeDotStyle={styles.activeDot}
-          paginationStyle={styles.pagination}
+          dotStyle={themeStyles.dot}
+          activeDotStyle={themeStyles.activeDot}
+          paginationStyle={themeStyles.pagination}
+          onIndexChanged={(index) => {
+            console.log('Swiper index changed to:', index);
+            setCurrentIndex(index);
+          }}
         >
-          {images.map((uri, index) => (
+          {images.map((img, index) => (
             <ImageBackground
               key={index}
-              source={{ uri }}
+              source={img}
+              defaultSource={fallbackImage}
+              style={themeStyles.fullscreenImage}
               resizeMode="cover"
-              style={styles.fullscreenImage}
+              onError={(e) => {
+                console.warn(`Error loading image ${index}:`, e.nativeEvent.error);
+              }}
             >
-              <View style={styles.overlay} />
+              <View style={themeStyles.overlay} />
+              <View style={themeStyles.overlayContent}>
+                <View style={themeStyles.textWrapper}>
+                  <Text style={themeStyles.heading}>{translations[language][`slide${index + 1}`].heading}</Text>
+                  <Text style={themeStyles.subText}>{translations[language][`slide${index + 1}`].subText}</Text>
+                </View>
+              </View>
             </ImageBackground>
           ))}
         </Swiper>
       </View>
 
-      <View style={styles.overlayContent}>
-        <View style={styles.textWrapper}>
-          <Text style={styles.heading}>Welcome to</Text>
-          <Text style={styles.appName}>Sadaka App</Text>
-          <Text style={styles.subText}>Connect. Worship. Grow Together.</Text>
+      <View style={themeStyles.overlayContent}>
+        <View style={themeStyles.topRight}>
+          <TouchableOpacity onPress={toggleTheme} style={themeStyles.topButton}>
+            <Ionicons
+              name={isDarkMode ? 'sunny' : 'moon'}
+              size={18}
+              color={isDarkMode ? '#000' : '#fff'}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={toggleLanguage} style={themeStyles.topButton}>
+            <Text style={[themeStyles.topButtonText, { color: isDarkMode ? '#000' : '#fff' }]}>
+              {translations[language].language}
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.button} onPress={() => router.push('/register')}>
-          <Text style={styles.buttonText}>Get Started</Text>
+        <TouchableOpacity style={themeStyles.button} onPress={handleNext}>
+          <Text style={themeStyles.buttonText}>{translations[language].buttonText}</Text>
           <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 6 }} />
         </TouchableOpacity>
       </View>
@@ -371,8 +249,8 @@ export default function GetStarted() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+const baseStyles = {
+  container: { flex: 1 },
   swiperContainer: { position: 'absolute', width: screenWidth, height: screenHeight },
   fullscreenImage: { width: screenWidth, height: screenHeight },
   overlay: {
@@ -381,7 +259,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   overlayContent: {
     ...StyleSheet.absoluteFillObject,
@@ -389,36 +266,36 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) + 20 : 40,
     paddingBottom: 40,
   },
-  textWrapper: { alignItems: 'center' },
-  heading: {
-    fontSize: 22,
-    color: '#fff',
-    marginBottom: 6,
-    letterSpacing: 1,
-    fontFamily: 'GothamLight',
+  textWrapper: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  appName: {
-    fontSize: 42,
-    color: '#FF8C00',
+  heading: {
+    fontSize: 24,
+    marginBottom: 6,
+    lineHeight: 32,
     letterSpacing: 1,
-    fontFamily: 'GothamBold',
+    fontWeight: '600',
+    fontFamily: 'PoppinsBold',
+    color: '#fff',
+    textAlign: 'center',
   },
   subText: {
     marginTop: 10,
     fontSize: 14,
-    color: '#fefefe',
     textAlign: 'center',
     paddingHorizontal: 30,
     lineHeight: 20,
-    fontFamily: 'GothamRegular',
+    fontFamily: 'PoppinsRegular',
+    color: '#fefefe',
   },
   button: {
-    backgroundColor: '#FF8C00',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: 30,
     marginHorizontal: 20,
     shadowColor: '#000',
     shadowOpacity: 0.12,
@@ -431,35 +308,111 @@ const styles = StyleSheet.create({
     right: 24,
   },
   buttonText: {
-    color: '#fff',
     fontSize: 16,
-    fontFamily: 'GothamBold',
+    fontFamily: 'PoppinsBold',
   },
-  pagination: { bottom: 80 },
+  pagination: {
+    bottom: 200, // Position dots above the button
+  },
   dot: {
-    backgroundColor: 'rgba(255,255,255,0.3)',
     width: 6,
     height: 6,
     borderRadius: 3,
     marginHorizontal: 2,
   },
   activeDot: {
-    backgroundColor: '#FF8C00',
     width: 7,
     height: 7,
     borderRadius: 3.5,
     marginHorizontal: 2,
   },
+loaderLogo: {
+  width: 300,
+  height: 300,
+  zIndex: 1,
+  alignSelf: "center",   // centers horizontally
+  marginTop: "auto",
+  marginBottom: "auto",  // centers vertically if parent has flex
+
+
+  },
+  loaderText: {
+    position: 'absolute', // Position text over logo
+    fontSize: 16,
+    textAlign: 'center',
+    fontFamily: 'DMSansRegular',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 5,
+    
+    zIndex: 2, // Text above logo
+    // maxWidth: 180, // Prevent text overflow
+    left: '50%', // Center horizontally
+    top: '50%', // Center vertically on logo
+    transform: [{ translateX: -190 }, { translateY: 110 }], // Adjust for centering
+  },
+  topRight: {
+    flexDirection: 'row',
+    position: 'absolute',
+    top: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) + 10 : 30,
+    right: 24,
+    gap: 10,
+  },
+  topButton: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  topButtonText: {
+    fontSize: 12,
+    fontFamily: 'PoppinsMedium',
+  },
+};
+
+// Light & Dark styles
+const lightStyles = StyleSheet.create({
+  ...baseStyles,
+  container: { ...baseStyles.container, backgroundColor: '#000' },
+  overlay: { ...baseStyles.overlay, backgroundColor: 'rgba(0,0,0,0.5)' },
+  button: { ...baseStyles.button, backgroundColor: '#FF8C00' },
+  buttonText: { ...baseStyles.buttonText, color: '#fff' },
+  dot: { ...baseStyles.dot, backgroundColor: 'rgba(255,255,255,0.3)' },
+  activeDot: { ...baseStyles.activeDot, backgroundColor: '#FF8C00' },
   loaderContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#000',
+    fontFamily: 'PoppinsMedium',
+    backgroundColor: '#FFF',
   },
-  loaderText: {
-    marginTop: 10,
-    fontSize: 24,
-    color: '#FF8C00',
-    fontFamily: 'GothamBold', // Use same font as appName for consistency
+  loaderText: { ...baseStyles.loaderText, color: '#000' },
+  topButton: {
+    ...baseStyles.topButton,
+    backgroundColor: 'rgba(255,255,255,0.7)', // Slightly lighter button background for dark mode
+  },
+});
+
+const darkStyles = StyleSheet.create({
+  ...baseStyles,
+  container: { ...baseStyles.container, backgroundColor: '#000' },
+  overlay: { ...baseStyles.overlay, backgroundColor: 'rgba(0,0,0,0.5)' },
+  button: { ...baseStyles.button, backgroundColor: '#FF8C00' },
+  buttonText: { ...baseStyles.buttonText, color: '#fff' },
+  dot: { ...baseStyles.dot, backgroundColor: 'rgba(255,255,255,0.3)' },
+  activeDot: { ...baseStyles.activeDot, backgroundColor: '#FF8C00' },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    fontFamily: 'PoppinsMedium',
+    backgroundColor: '#FFF',
+  },
+  loaderText: { ...baseStyles.loaderText, color: '#000' },
+  topButton: {
+    ...baseStyles.topButton,
+    backgroundColor: 'rgba(255,255,255,0.2)', // Slightly lighter button background for dark mode
   },
 });

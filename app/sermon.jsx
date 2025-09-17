@@ -46,7 +46,7 @@ export default function SermonDetailScreen() {
         headers,
       });
 
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      // if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return await res.json();
     } catch (error) {
       console.error('Fetch error:', error);

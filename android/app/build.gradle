@@ -92,7 +92,7 @@ android {
         applicationId 'com.monxtar66.sadakaapp'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-         versionCode 4   // increment this for every update
+         versionCode 5   // increment this for every update
         versionName "1.2"
     }
     signingConfigs {
