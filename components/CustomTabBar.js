@@ -8,6 +8,7 @@ const iconMap = {
   bible: { lib: Ionicons, name: 'calendar' },
   contribution: { lib: MaterialCommunityIcons, name: 'hand-heart-outline' },
   community: { lib: MaterialCommunityIcons, name: 'account-group-outline' },
+  profile: { lib: MaterialCommunityIcons, name: 'profile-outline' },
 };
 
 export default function CustomTabBar({ state, descriptors, navigation }) {

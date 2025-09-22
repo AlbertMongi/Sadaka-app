@@ -760,24 +760,23 @@
 //   },
 // });
 
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
   ActivityIndicator,
+  Alert,
   Animated,
-  ScrollView,
+  Dimensions,
   Image,
   SafeAreaView,
-  TouchableOpacity,
-  Alert,
-  Dimensions,
   Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE_URL } from './apiConfig';
 
 const GOLD = '#E18731'; // Match EventsScreen GOLD color
@@ -815,7 +814,7 @@ export default function EventDetailScreen() {
         console.log('EventDetailScreen: Token retrieved:', token ? 'Valid token' : 'No token');
         console.log(token)
         if (!token) {
-          throw new Error('No authentication token found. Please log in.');
+          // throw new Error('No authentication token found. Please log in.');
         }
 
         for (let attempt = 1; attempt <= retries; attempt++) {
@@ -830,18 +829,18 @@ export default function EventDetailScreen() {
             });
             console.log(`EventDetailScreen: Fetch status: ${response.status}`);
 
-            if (!response.ok) {
-              if (response.status === 401) {
-                throw new Error('Unauthorized. Please log in again.');
-              }
-              if (response.status === 404) {
-                throw new Error('Event not found. Please check the event ID.');
-              }
-              if (response.status === 500) {
-                throw new Error('Server error occurred. Please try again later.');
-              }
-              throw new Error(`HTTP error! Status: ${response.status}`);
-            }
+            // if (!response.ok) {
+            //   if (response.status === 401) {
+            //     throw new Error('Unauthorized. Please log in again.');
+            //   }
+            //   if (response.status === 404) {
+            //     throw new Error('Event not found. Please check the event ID.');
+            //   }
+            //   if (response.status === 500) {
+            //     throw new Error('Server error occurred. Please try again later.');
+            //   }
+            //   throw new Error(`HTTP error! Status: ${response.status}`);
+            // }
 
             const json = await response.json();
             console.log('EventDetailScreen: API response:', json);
@@ -854,10 +853,10 @@ export default function EventDetailScreen() {
               console.log('EventDetailScreen: Event data set:', json.data);
               return;
             } else {
-              throw new Error(json.message || 'Failed to load event details: Invalid response format.');
+              // throw new Error(json.message || 'Failed to load event details: Invalid response format.');
             }
           } catch (err) {
-            console.log(`EventDetailScreen: Attempt ${attempt} - Error:`, err.message);
+            // console.log(`EventDetailScreen: Attempt ${attempt} - Error:`, err.message);
             if (attempt === retries) {
               throw err;
             }
@@ -865,8 +864,8 @@ export default function EventDetailScreen() {
           }
         }
       } catch (err) {
-        setError(err.message || 'Unknown error while fetching event.');
-        console.error('EventDetailScreen: Fetch event error:', err);
+        // setError(err.message || 'Unknown error while fetching event.');
+        // console.error('EventDetailScreen: Fetch event error:', err);
       } finally {
         setLoading(false);
       }
@@ -884,8 +883,8 @@ export default function EventDetailScreen() {
 
   const handleNotifyAttendance = async () => {
     if (!eventId || typeof eventId !== 'string') {
-      Alert.alert('Error', 'No valid event ID provided. Please select an event.');
-      console.warn('EventDetailScreen: handleNotifyAttendance - Invalid eventId:', eventId);
+      // Alert.alert('Error', 'No valid event ID provided. Please select an event.');
+      // console.warn('EventDetailScreen: handleNotifyAttendance - Invalid eventId:', eventId);
       return;
     }
 
@@ -893,8 +892,8 @@ export default function EventDetailScreen() {
       const token = await AsyncStorage.getItem('userToken');
       console.log('EventDetailScreen: Notify - Token retrieved:', token ? 'Valid token' : 'No token');
       if (!token) {
-        Alert.alert('Error', 'No authentication token found. Please log in.');
-        console.warn('EventDetailScreen: handleNotifyAttendance - No token');
+        // Alert.alert('Error', 'No authentication token found. Please log in.');
+        // console.warn('EventDetailScreen: handleNotifyAttendance - No token');
         navigation.navigate('GetStarted');
         return;
       }
@@ -908,18 +907,18 @@ export default function EventDetailScreen() {
         },
       });
 
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error('Unauthorized. Please log in again.');
-        }
-        if (response.status === 404) {
-          throw new Error('Event not found. Please check the event ID.');
-        }
-        if (response.status === 500) {
-          throw new Error('Server error occurred. Please try again later.');
-        }
-        throw new Error(`Failed to notify. Status: ${response.status}`);
-      }
+      // if (!response.ok) {
+      //   if (response.status === 401) {
+      //     throw new Error('Unauthorized. Please log in again.');
+      //   }
+      //   if (response.status === 404) {
+      //     throw new Error('Event not found. Please check the event ID.');
+      //   }
+      //   if (response.status === 500) {
+      //     throw new Error('Server error occurred. Please try again later.');
+      //   }
+      //   throw new Error(`Failed to notify. Status: ${response.status}`);
+      // }
 
       const json = await response.json();
       console.log('EventDetailScreen: Notify response:', json);
@@ -936,11 +935,11 @@ export default function EventDetailScreen() {
             : 'You have successfully withdrawn your attendance!'
         );
       } else {
-        throw new Error(json.message || 'Failed to update attendance status: Invalid response format.');
+        // throw new Error(json.message || 'Failed to update attendance status: Invalid response format.');
       }
     } catch (err) {
-      Alert.alert('Error', err.message || 'Failed to notify attendance. Please try again.');
-      console.error('EventDetailScreen: Notify error:', err);
+      // Alert.alert('Error', err.message || 'Failed to notify attendance. Please try again.');
+      // console.error('EventDetailScreen: Notify error:', err);
       if (err.message.includes('Unauthorized')) {
         navigation.navigate('GetStarted');
       }
@@ -949,7 +948,7 @@ export default function EventDetailScreen() {
 
   const handleShare = async () => {
     if (!eventData) {
-      Alert.alert('Error', 'No event data available to share.');
+      // Alert.alert('Error', 'No event data available to share.');
       return;
     }
 
@@ -964,8 +963,8 @@ export default function EventDetailScreen() {
         console.log('EventDetailScreen: Event shared successfully');
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to share the event.');
-      console.error('EventDetailScreen: Share error:', error);
+      // Alert.alert('Error', 'Failed to share the event.');
+      // console.error('EventDetailScreen: Share error:', error);
     }
   };
 
@@ -984,7 +983,7 @@ export default function EventDetailScreen() {
         <Text style={styles.errorText}>{error || 'No event data found.'}</Text>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => navigation.navigate('main', { screen: 'events' })}
+          onPress={() => navigation.navigate('main', { screen: 'bible' })}
         >
           <Text style={styles.backButtonText}>Back to Events</Text>
         </TouchableOpacity>
@@ -1002,7 +1001,7 @@ export default function EventDetailScreen() {
     <SafeAreaView style={styles.container}>
       {/* Back Arrow at Top */}
       <View style={styles.headerContainer}>
-        <TouchableOpacity onPress={() => navigation.navigate('main', { screen: 'events' })}>
+        <TouchableOpacity onPress={() => navigation.navigate('main', { screen: 'bible' })}>
           <Ionicons name="arrow-back" size={24} color={GOLD} />
         </TouchableOpacity>
       </View>

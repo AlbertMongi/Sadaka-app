@@ -107,6 +107,7 @@ export default function Layout() {
       <Tabs.Screen name="bible" options={{ title: 'Events' }} />
       <Tabs.Screen name="contribution" options={{ title: 'Give' }} />
       <Tabs.Screen name="community" options={{ title: 'Communities' }} />
+       <Tabs.Screen name="profile" options={{ title: 'profile' }} />
     </Tabs>
   );
 }

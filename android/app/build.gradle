@@ -89,10 +89,11 @@ android {
 
     namespace 'com.monxtar66.sadakaapp'
     defaultConfig {
-        applicationId 'com.monxtar66.sadakaapp'
+        // applicationId 'com.monxtar66.sadakaapp'
+        applicationId 'com.evmak.sadakaplus'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-         versionCode 4   // increment this for every update
+         versionCode 10   // increment this for every update
         versionName "1.2"
     }
     signingConfigs {

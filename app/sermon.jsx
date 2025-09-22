@@ -27,7 +27,7 @@ export default function SermonDetailScreen() {
   const [sermon, setSermon] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
+  // const [likeCount, setLikeCount] = useState(0);
   const scrollY = React.useRef(new Animated.Value(0)).current;
   const dropUpAnim = React.useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
@@ -46,7 +46,7 @@ export default function SermonDetailScreen() {
         headers,
       });
 
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      // if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return await res.json();
     } catch (error) {
       console.error('Fetch error:', error);
@@ -68,7 +68,7 @@ export default function SermonDetailScreen() {
       const res = await fetchWithToken(`${BASE_URL}/likes?sermon_id=${id}`);
       if (res?.success && res.data) {
         setIsLiked(res.data.liked);
-        setLikeCount(res.data.count);
+        // setLikeCount(res.data.count);
       }
     };
 
@@ -85,10 +85,10 @@ export default function SermonDetailScreen() {
 
   const handleLike = async () => {
     const previousLiked = isLiked;
-    const previousCount = likeCount;
+    // const previousCount = likeCount;
 
     setIsLiked(!isLiked);
-    setLikeCount(likeCount + (!isLiked ? 1 : -1));
+    // setLikeCount(likeCount + (!isLiked ? 1 : -1));
 
     const res = await fetchWithToken(`${BASE_URL}/likes/sermon/${id}`, {
       method: 'POST',
@@ -97,10 +97,10 @@ export default function SermonDetailScreen() {
 
     if (res?.success && res.data) {
       setIsLiked(res.data.liked);
-      setLikeCount(res.data.count);
+      // setLikeCount(res.data.count);
     } else {
       setIsLiked(previousLiked);
-      setLikeCount(previousCount);
+      // setLikeCount(previousCount);
     }
   };
 
@@ -173,11 +173,11 @@ export default function SermonDetailScreen() {
           <View style={styles.actionContainer}>
             <TouchableOpacity style={styles.actionButton} onPress={handleLike}>
               <Ionicons
-                name={isLiked ? 'heart' : 'heart-outline'}
+                // name={isLiked ? 'heart' : 'heart-outline'}
                 size={24}
                 color={isLiked ? 'red' : GOLD}
               />
-              <Text style={styles.actionText}>{likeCount}</Text>
+              {/* <Text style={styles.actionText}>{likeCount}</Text> */}
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionButton} onPress={handleShare}>
               <Ionicons name="share-outline" size={24} color={GOLD} />

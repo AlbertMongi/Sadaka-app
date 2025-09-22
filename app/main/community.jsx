@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { BASE_URL } from '../apiConfig';
 
 const GOLD = '#FFA500';
@@ -146,6 +146,10 @@ export default function Community() {
     setRefreshing(true);
     setError(null);
 
+    // Clear caches to ensure fresh data
+    await AsyncStorage.removeItem('all_communities');
+    await AsyncStorage.removeItem('my_communities');
+
     const headers = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
@@ -155,25 +159,17 @@ export default function Community() {
     setLoadingAll(true);
     setLoadingPopular(true);
     try {
-      const cacheKeyAll = 'all_communities';
-      let allData = [];
-      const cachedAll = await AsyncStorage.getItem(cacheKeyAll);
-
-      if (cachedAll) {
-        allData = JSON.parse(cachedAll);
-      } else {
-        const allResult = await fetchWithRetry(`${getHost()}/communities`, { headers });
-        if (!allResult) return;
-        allData = Array.isArray(allResult.data) ? allResult.data : [];
-        await AsyncStorage.setItem(cacheKeyAll, JSON.stringify(allData));
-      }
+      const allResult = await fetchWithRetry(`${getHost()}/communities/user`, { headers });
+      if (!allResult) return;
+      const allData = Array.isArray(allResult.data) ? allResult.data : [];
+      await AsyncStorage.setItem('all_communities', JSON.stringify(allData)); // Cache new data
 
       const formattedAll = allData.map((c) => ({
         id: c.id.toString(),
         name: c.name || 'Unnamed Community',
         description: c.description || 'No description available',
         image: c.logo || FALLBACK_IMAGE,
-        memberCount: c.memberCount || 0,
+        memberCount: c.members !== undefined ? c.members : c.memberCount || 0,
       }));
 
       setAllCommunities(formattedAll);
@@ -203,25 +199,17 @@ export default function Community() {
     // Fetch joined communities
     setLoadingMy(true);
     try {
-      const cacheKeyMy = 'my_communities';
-      let myData = [];
-      const cachedMy = await AsyncStorage.getItem(cacheKeyMy);
-
-      if (cachedMy) {
-        myData = JSON.parse(cachedMy);
-      } else {
-        const myResult = await fetchWithRetry(`${getHost()}/communities/joined`, { headers });
-        if (!myResult) return;
-        myData = Array.isArray(myResult.data) ? myResult.data : [];
-        await AsyncStorage.setItem(cacheKeyMy, JSON.stringify(myData));
-      }
+      const myResult = await fetchWithRetry(`${getHost()}/communities/joined`, { headers });
+      if (!myResult) return;
+      const myData = Array.isArray(myResult.data) ? myResult.data : [];
+      await AsyncStorage.setItem('my_communities', JSON.stringify(myData)); // Cache new data
 
       const formattedMy = myData.map((c) => ({
         id: c.id.toString(),
         name: c.name || 'Unnamed Community',
         description: c.description || 'No description available',
         image: c.logo || FALLBACK_IMAGE,
-        memberCount: c.memberCount || 0,
+        memberCount: c.members !== undefined ? c.members : c.memberCount || 0,
       }));
 
       setMyCommunities(formattedMy);
@@ -244,11 +232,14 @@ export default function Community() {
     animateSections();
   }, [token, activeTab, router]);
 
-  useEffect(() => {
-    if (token) {
-      fetchCommunities();
-    }
-  }, [token, fetchCommunities]);
+  // Trigger fetchCommunities on screen focus
+  useFocusEffect(
+    useCallback(() => {
+      if (token) {
+        fetchCommunities();
+      }
+    }, [token, fetchCommunities])
+  );
 
   const animateSections = () => {
     const animations = [];
@@ -298,8 +289,6 @@ export default function Community() {
 
   const onRefresh = () => {
     setRefreshing(true);
-    AsyncStorage.removeItem('all_communities');
-    AsyncStorage.removeItem('my_communities');
     fetchCommunities();
   };
 
@@ -397,6 +386,11 @@ export default function Community() {
             autoCorrect={false}
             autoCapitalize="none"
           />
+          {searchText.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchText('')}>
+              <Ionicons name="close-circle" size={18} color="#888" style={styles.clearIcon} />
+            </TouchableOpacity>
+          )}
         </View>
 
         {error && (
@@ -422,6 +416,8 @@ export default function Community() {
           ListEmptyComponent={
             (loadingAll && activeTab === 'all') || (loadingMy && activeTab === 'my') ? (
               <CommunitiesSkeleton />
+            ) : searchText.length > 0 ? (
+              <Text style={styles.noCommunitiesText}>No searched community</Text>
             ) : (
               <Text style={styles.noCommunitiesText}>
                 {activeTab === 'my'
@@ -485,7 +481,7 @@ export default function Community() {
                 <TouchableOpacity onPress={() => handleTabPress('all')}>
                   <Text
                     style={[styles.tabText, activeTab === 'all' ? styles.activeTab : styles.inactiveTab]}
-                    >
+                  >
                     All Communities
                   </Text>
                 </TouchableOpacity>
@@ -546,6 +542,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'GothamRegular',
     color: '#000',
+  },
+  clearIcon: {
+    marginLeft: 10,
   },
   sectionTitle: {
     fontSize: 15,
