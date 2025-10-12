@@ -1,4 +1,3 @@
-
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
@@ -38,7 +37,7 @@ const { height: screenHeight, width: screenWidth } = Dimensions.get('screen');
 
 const translations = {
   en: {
-    loaderText: 'Simplify the way you give and manage church donations, tithes and offeings.',
+    // loaderText: 'Simplify the way you give and manage church donations, tithes and offerings.',
     buttonText: 'Get Started',
     skip: 'Skip',
     language: 'SW',
@@ -47,13 +46,13 @@ const translations = {
     slide3: { heading: 'Stay Updated With Church News', subText: 'Get real-time updates, event reminders and more' },
   },
   sw: {
-    loaderText: 'Rahisisha jinsi unavyotoa na kusimamia michango ya kanisa, zaka na sadaka.',
+    // loaderText: 'Rahisisha jinsi unavyotoa na kusimamia michango ya kanisa, zaka na sadaka.',
     buttonText: 'Anza',
     skip: 'Ruka',
     language: 'EN',
-    slide1: { heading: 'Jiunge na Huduma ya Mazungumzo ya Moja kwa Moja', subText: 'Pokea huduma za moja kwa moja na matukio maalum.' },
+    slide1: { heading: 'Jiunge na Ibada ya Moja kwa Moja', subText: 'Hudhuria ibada na matukio muhimu mubashara.' },
     slide2: { heading: 'Simamia Michango kwa Urahisi', subText: 'Fuatilia sadaka, zaka na michango yako katika sehemu moja.' },
-    slide3: { heading: 'Simamia Michango kwa Urahisi', subText: 'Fuatilia sadaka, zaka na michango yako katika sehemu moja.' },
+    slide3: { heading: 'Pata Taarifa za Kanisa', subText: 'Pokea taarifa kwa wakati, ukumbusho wa matukio na zaidi.' },
   },
 };
 
@@ -89,7 +88,7 @@ export default function GetStarted() {
   const router = useRouter();
   const [appIsReady, setAppIsReady] = useState(false);
   const [language, setLanguage] = useState('en');
-  const [isDarkMode, setIsDarkMode] = useState(false); // Default to light mode
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const systemTheme = useColorScheme();
   const swiperRef = useRef(null);
@@ -101,8 +100,9 @@ export default function GetStarted() {
     GothamMedium: require('../assets/fonts/Gotham-Medium.ttf'),
     PoppinsMedium: require('../assets/fonts/Poppins-Medium.ttf'),
     PoppinsRegular: require('../assets/fonts/Poppins-Regular.ttf'),
+    // PoppinsBlack: require('../assets/fonts/Poppins-Bold.ttf'),
     DMSansRegular: require('../assets/fonts/DMSans-Regular.ttf'),
-
+    DMSansBold: require('../assets/fonts/DMSans-Bold.ttf'),
   });
 
   useEffect(() => {
@@ -117,20 +117,18 @@ export default function GetStarted() {
         if (savedTheme) {
           setIsDarkMode(savedTheme === 'dark');
         } else {
-          setIsDarkMode(false); // Ensure light mode is default
+          setIsDarkMode(false);
         }
 
         const userToken = await AsyncStorage.getItem('userToken');
 
         await Promise.all([
           fontsLoaded ? Promise.resolve() : new Promise(() => {}),
-          new Promise((resolve) => setTimeout(resolve, 3000000)),
+          new Promise((resolve) => setTimeout(resolve, 3000)), // Minimum splash screen time
         ]);
 
         if (userToken && !isTokenExpired(userToken)) {
-          console.log('Valid token found, navigating to /main/index1');
           router.replace('/main/index1');
- 
         }
       } catch (e) {
         console.warn('Error during app preparation:', e);
@@ -147,21 +145,17 @@ export default function GetStarted() {
     const newLang = language === 'en' ? 'sw' : 'en';
     setLanguage(newLang);
     await AsyncStorage.setItem('language', newLang);
-    console.log('Language toggled to:', newLang);
   };
 
   const toggleTheme = async () => {
     const newTheme = !isDarkMode ? 'dark' : 'light';
     setIsDarkMode(!isDarkMode);
     await AsyncStorage.setItem('theme', newTheme);
-    console.log('Theme toggled to:', newTheme);
   };
 
-  // Handle navigation to the next slide or register screen
-const handleNext = () => {
-  console.log('Navigating directly to /role');
-  router.push('/role');
-};
+  const handleNext = () => {
+    router.push('/role');
+  };
 
   const themeStyles = isDarkMode ? darkStyles : lightStyles;
 
@@ -172,7 +166,6 @@ const handleNext = () => {
           source={require('../assets/images/Sadaka App Logo.png')}
           style={themeStyles.loaderLogo}
           resizeMode="contain"
-          onError={(e) => console.warn('Error loading logo:', e.nativeEvent.error)}
         />
         <Text style={themeStyles.loaderText}>{translations[language].loaderText}</Text>
       </View>
@@ -195,10 +188,7 @@ const handleNext = () => {
           dotStyle={themeStyles.dot}
           activeDotStyle={themeStyles.activeDot}
           paginationStyle={themeStyles.pagination}
-          onIndexChanged={(index) => {
-            console.log('Swiper index changed to:', index);
-            setCurrentIndex(index);
-          }}
+          onIndexChanged={(index) => setCurrentIndex(index)}
         >
           {images.map((img, index) => (
             <ImageBackground
@@ -207,9 +197,6 @@ const handleNext = () => {
               defaultSource={fallbackImage}
               style={themeStyles.fullscreenImage}
               resizeMode="cover"
-              onError={(e) => {
-                console.warn(`Error loading image ${index}:`, e.nativeEvent.error);
-              }}
             >
               <View style={themeStyles.overlay} />
               <View style={themeStyles.overlayContent}>
@@ -269,6 +256,7 @@ const baseStyles = {
   textWrapper: {
     flex: 1,
     justifyContent: 'center',
+        bottom: Platform.OS === 'android' ? -250 : -130,
     alignItems: 'center',
   },
   heading: {
@@ -279,15 +267,18 @@ const baseStyles = {
     fontWeight: '600',
     fontFamily: 'PoppinsBold',
     color: '#fff',
+    fontWeight: '900',
     textAlign: 'center',
+    
   },
   subText: {
     marginTop: 10,
-    fontSize: 14,
+    fontSize: 16,
     textAlign: 'center',
-    paddingHorizontal: 30,
+    paddingHorizontal: 15,
+    paddingVertical: -10,
     lineHeight: 20,
-    fontFamily: 'PoppinsRegular',
+    fontFamily: 'DMSansRegular',
     color: '#fefefe',
   },
   button: {
@@ -312,7 +303,7 @@ const baseStyles = {
     fontFamily: 'PoppinsBold',
   },
   pagination: {
-    bottom: 200, // Position dots above the button
+  bottom: Platform.OS === 'android' ? 100 : 170, // Position dots above the button
   },
   dot: {
     width: 6,
@@ -327,15 +318,14 @@ const baseStyles = {
     marginHorizontal: 2,
   },
 loaderLogo: {
-  width: 300,
-  height: 300,
+  width: 100,
+  height: 100,
   zIndex: 1,
-  alignSelf: "center",   // centers horizontally
-  marginTop: "auto",
-  marginBottom: "auto",  // centers vertically if parent has flex
+  alignSelf: "center",  // centers horizontally
+  // marginTop: -190,        // adjust how far from the top
+  justifyContent: "center", // centers vertically
+},
 
-
-  },
   loaderText: {
     position: 'absolute', // Position text over logo
     fontSize: 16,
@@ -349,7 +339,7 @@ loaderLogo: {
     // maxWidth: 180, // Prevent text overflow
     left: '50%', // Center horizontally
     top: '50%', // Center vertically on logo
-    transform: [{ translateX: -190 }, { translateY: 110 }], // Adjust for centering
+    transform: [{ translateX: -190 }, { translateY: 10 }], // Adjust for centering
   },
   topRight: {
     flexDirection: 'row',
@@ -377,10 +367,10 @@ const lightStyles = StyleSheet.create({
   ...baseStyles,
   container: { ...baseStyles.container, backgroundColor: '#000' },
   overlay: { ...baseStyles.overlay, backgroundColor: 'rgba(0,0,0,0.5)' },
-  button: { ...baseStyles.button, backgroundColor: '#FF8C00' },
+  button: { ...baseStyles.button, backgroundColor: '#E18731' },
   buttonText: { ...baseStyles.buttonText, color: '#fff' },
   dot: { ...baseStyles.dot, backgroundColor: 'rgba(255,255,255,0.3)' },
-  activeDot: { ...baseStyles.activeDot, backgroundColor: '#FF8C00' },
+  activeDot: { ...baseStyles.activeDot, backgroundColor: '#E18731' },
   loaderContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -399,10 +389,10 @@ const darkStyles = StyleSheet.create({
   ...baseStyles,
   container: { ...baseStyles.container, backgroundColor: '#000' },
   overlay: { ...baseStyles.overlay, backgroundColor: 'rgba(0,0,0,0.5)' },
-  button: { ...baseStyles.button, backgroundColor: '#FF8C00' },
+  button: { ...baseStyles.button, backgroundColor: '#E18731' },
   buttonText: { ...baseStyles.buttonText, color: '#fff' },
   dot: { ...baseStyles.dot, backgroundColor: 'rgba(255,255,255,0.3)' },
-  activeDot: { ...baseStyles.activeDot, backgroundColor: '#FF8C00' },
+  activeDot: { ...baseStyles.activeDot, backgroundColor: '#E18731' },
   loaderContainer: {
     flex: 1,
     justifyContent: 'center',

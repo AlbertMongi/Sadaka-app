@@ -1,47 +1,65 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
-import { FontAwesome } from '@expo/vector-icons';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
 const GOLD = '#E18731';
+
 const ChooseRoleScreen = () => {
   const navigation = useNavigation();
 
-  const handlePersonPress = () => {
-    navigation.navigate('login');
+  // Save role in AsyncStorage
+  const saveRole = async (role) => {
+    try {
+      await AsyncStorage.setItem('userRole', role);
+      console.log('Role saved:', role);
+    } catch (error) {
+      console.error('Error saving role:', error);
+    }
   };
 
-  const handleChurchPress = () => {
-    navigation.navigate('Church');
+  const handlePersonPress = async () => {
+    await saveRole('ROLE_USER');
+    navigation.navigate('register');
+  };
+
+  const handleChurchPress = async () => {
+    await saveRole('ROLE_COMMUNITY_ADMIN');
+    navigation.navigate('ChurchRegister');
   };
 
   return (
     <View style={styles.container}>
+      {/* Logo at the top of the screen */}
+      <Image
+        source={require('../assets/images/Sadaka App Logo.png')} 
+        style={styles.logo}
+        resizeMode="contain"
+      />
+
       {/* Back Arrow */}
       <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
         <FontAwesome name="arrow-left" size={20} color="#FFA500" />
       </TouchableOpacity>
 
-      <Image
-        source={require('../assets/images/Sadaka App Logo.png')} // Replace with your logo path
-        style={styles.logo}
-        resizeMode="contain"
-      />
-
       <View style={styles.box}>
-        {/* Title at the top of the box */}
         <Text style={styles.title}>Choose Your Role</Text>
 
-        <TouchableOpacity style={styles.circle} onPress={handlePersonPress}>
-          <FontAwesome name="user" size={30} color="#FFF" />
+        {/* User Role */}
+        <TouchableOpacity style={styles.roleContainer} onPress={handlePersonPress}>
+          <View style={styles.circle}>
+            <FontAwesome name="user-plus" size={30} color="#FFF" />
+          </View>
+          <Text style={styles.roleText}>User</Text>
         </TouchableOpacity>
-        <Text style={styles.roleText}>User</Text>
 
-        <TouchableOpacity style={styles.circle} onPress={handleChurchPress}>
-          {/* <FontAwesome name="home" size={30} color="#FFF" /> */}
-                 <MaterialCommunityIcons name="church" size={24} color="#fff" />
+        {/* Church Role */}
+        <TouchableOpacity style={styles.roleContainer} onPress={handleChurchPress}>
+          <View style={styles.circle}>
+            <MaterialCommunityIcons name="church-outline" size={35} color="#FFF" />
+          </View>
+          <Text style={styles.roleText}>Church</Text>
         </TouchableOpacity>
-        <Text style={styles.roleText}>Church</Text>
       </View>
     </View>
   );
@@ -52,65 +70,68 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFF',
     alignItems: 'center',
-    paddingTop: 0, // Start at the very top
+    paddingTop: 10,
+  },
+  logo: {
+    width: 120,   // reduced size
+    height: 120,  // reduced size
+    marginTop: 10,
+    marginBottom: 10,
   },
   backButton: {
     position: 'absolute',
-    top: 20, // Closer to the top
+    top: 20,
     left: 15,
     zIndex: 10,
-    padding: 8, // Small padding for touch area
-    backgroundColor: '#fff', // Subtle background for cuteness
-    borderRadius: 12, // Rounded for softer look
-  },
-  logo: {
-    width: 150, // Smaller logo for a daintier feel
-    height: 150,
-    marginTop: 10, // Minimal top margin
-    marginBottom: 10,
+    padding: 8,
+    backgroundColor: '#fff',
+    borderRadius: 12,
   },
   box: {
-    width: 350, // Slightly smaller box
-    padding: 20,
-     // Reduced padding for compactness
-    borderWidth: 1.5, // Thinner border for delicacy
-    borderColor: '#FFA500',
-    borderRadius: 25, // Softer, rounder corners
+    width: 320,
+    padding: 25,
+    borderWidth: 1.5,
+    borderColor: GOLD,
+    borderRadius: 25,
     alignItems: 'center',
-    backgroundColor: '#FFF', // White background for cleanliness
-    shadowColor: '#000', // Subtle shadow for depth
+    backgroundColor: '#FFF',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3, // Android shadow
+    elevation: 3,
   },
   title: {
-    fontSize: 22, // Slightly smaller for cuteness
-    fontWeight: '600', // Softer than bold
+    fontSize: 24,
+    fontWeight: '600',
     color: '#000',
-    fontFamily: 'PoppinsBold', // Assuming a semi-bold font for friendliness
-    marginBottom: 15, // Reduced spacing
+    fontFamily: 'PoppinsBold',
     textAlign: 'center',
+    marginBottom: 15,
+  },
+  roleContainer: {
+    alignItems: 'center',
+    marginVertical: 20,
   },
   circle: {
-    width: 80, // Smaller circles for a playful look
-    height: 80,
-    borderRadius: 60, // Fully rounded
-    backgroundColor: '#FFA500',
+    width: 75,
+    height: 75,
+    borderRadius: 40,
+    backgroundColor: GOLD,
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 8, // Tighter spacing
-    shadowColor: '#000', // Subtle shadow for buttons
+    marginBottom: 5,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
     shadowRadius: 2,
     elevation: 2,
   },
   roleText: {
-    marginTop: 5, // Minimal spacing
     color: '#000',
-    fontSize: 16, // Smaller for a softer look
-    fontFamily: 'PoppinsRegular',
+    fontSize: 20,
+    fontFamily: 'PoppinsBold',
+    fontWeight: '600',
     textAlign: 'center',
   },
 });

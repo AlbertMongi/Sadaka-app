@@ -5,9 +5,11 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 const iconMap = {
   index1: { lib: MaterialCommunityIcons, name: 'home' },
-  bible: { lib: Ionicons, name: 'calendar' },
+bible: { lib: MaterialCommunityIcons, name: 'book-cross' },
   contribution: { lib: MaterialCommunityIcons, name: 'hand-heart-outline' },
-  community: { lib: MaterialCommunityIcons, name: 'account-group-outline' },
+  community: { lib: MaterialCommunityIcons, name: 'radio-tower' }
+,
+  more: { lib: Ionicons, name: 'menu' },
 };
 
 export default function CustomTabBar({ state, descriptors, navigation }) {

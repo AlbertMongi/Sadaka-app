@@ -104,9 +104,10 @@ export default function Layout() {
       ))}
 
       <Tabs.Screen name="index1" options={{ title: 'Home' }} />
-      <Tabs.Screen name="bible" options={{ title: 'Events' }} />
+      <Tabs.Screen name="bible" options={{ title: 'Daily Verse' }} />
       <Tabs.Screen name="contribution" options={{ title: 'Give' }} />
-      <Tabs.Screen name="community" options={{ title: 'Communities' }} />
+      <Tabs.Screen name="community" options={{ title: 'Live' }} />
+       <Tabs.Screen name="more" options={{ title: 'More' }} />
     </Tabs>
   );
 }
