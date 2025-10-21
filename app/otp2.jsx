@@ -15,11 +15,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { BASE_URL } from './apiConfig';
 
 const { width } = Dimensions.get('window');
 
 const API_BASE_URL =
-  Constants.expoConfig?.extra?.apiBaseUrl || 'http://192.168.100.24:8000';
+  Constants.expoConfig?.extra?.apiBaseUrl || '{BASE_URL}';
 
 export default function OTPVerification() {
   const OTP_LENGTH = 6;
@@ -96,7 +97,7 @@ export default function OTPVerification() {
     console.log('Verifying OTP:', entered);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/user/verify?token=${entered}`, {
+      const res = await fetch(`${BASE_URL}/auth/user/verify?token=${entered}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
@@ -136,7 +137,7 @@ export default function OTPVerification() {
     setErrorMessage('');
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/resend`, {
+      const res = await fetch(`${BASE_URL}/api/auth/resend`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phoneNo }),

@@ -154,7 +154,7 @@ export default function GetStarted() {
   };
 
   const handleNext = () => {
-    router.push('/register');
+    router.push('/role');
   };
 
   const themeStyles = isDarkMode ? darkStyles : lightStyles;
