@@ -53,7 +53,7 @@ const NearbyCommunity = () => {
         if (status !== "granted") {
           Alert.alert(
             "Permission Denied",
-            "Location permission is required to show nearby churches. Using default location.",
+            "Location permission is required to show nearby communities. Using default location.",
             [{ text: "OK" }]
           );
           setUserLocation({
@@ -79,7 +79,7 @@ const NearbyCommunity = () => {
           longitude: loc.coords.longitude,
         };
 
-        // Filter churches within 1km
+        // Filter communities within 1km
         const nearby = churches.filter((church) => {
           const distance = getDistanceInMeters(
             currentLocation.latitude,
@@ -122,7 +122,7 @@ const NearbyCommunity = () => {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#FF8C00" />
-        <Text style={{ marginTop: 10 }}>Loading nearby churches...</Text>
+        <Text style={{ marginTop: 10 }}>Loading communities...</Text>
       </View>
     );
   }
@@ -133,7 +133,7 @@ const NearbyCommunity = () => {
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="chevron-back" size={24} color="#000" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Nearby Churches</Text>
+        <Text style={styles.headerTitle}>Nearby Communities</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -154,7 +154,7 @@ const NearbyCommunity = () => {
                 longitude: church.longitude,
               }}
               title={church.name}
-              description="Nearby Church"
+              description="Nearby Communities"
             >
               <MaterialIcons name="church" size={24} color="#FF8C00" />
             </Marker>
@@ -165,8 +165,8 @@ const NearbyCommunity = () => {
               latitude: userLocation.latitude,
               longitude: userLocation.longitude,
             }}
-            title="No nearby churches found"
-            description="No churches within 1 km"
+            title="No nearby communities found"
+            description="No communities within 1 km"
           />
         )}
       </MapView>
