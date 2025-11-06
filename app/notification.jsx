@@ -110,7 +110,7 @@ export default function NotificationScreen() {
           }}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Ionicons name="arrow-back" size={20} color="#FF8C00" />
+          <Ionicons name="chevron-back" size={24} color="#000" />
         </TouchableOpacity>
 
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>

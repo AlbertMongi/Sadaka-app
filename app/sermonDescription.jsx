@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     fontSize: 18,
-    fontFamily: 'GothamBold', // 👈 use GothamBold
+    fontFamily: 'GothamBold',
     color: '#000',
   },
   bellContainer: {
@@ -128,14 +128,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 30,
     color: '#000',
-    fontFamily: 'GothamMedium', // 👈 use GothamMedium
+    fontFamily: 'GothamMedium', 
   },
   reference: {
     fontSize: 18,
     color: '#FF9500',
     marginTop: 15,
     textAlign: 'center',
-    fontFamily: 'GothamBold', // 👈 use GothamBold
+    fontFamily: 'GothamBold', 
   },
   // FOOTER
   footer: {
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginTop: 4,
-    fontFamily: 'GothamMedium', // 👈 use GothamMedium
+    fontFamily: 'GothamMedium', 
   },
 });
 

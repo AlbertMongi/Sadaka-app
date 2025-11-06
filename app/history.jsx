@@ -557,7 +557,7 @@ export default function TransactionHistory() {
         {/* Header */}
         <View style={styles.headerContainer}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={24} color="#000" />
+            <Ionicons name="chevron-back" size={24} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Offering Transactions</Text>
           <View style={{ width: 24 }} />

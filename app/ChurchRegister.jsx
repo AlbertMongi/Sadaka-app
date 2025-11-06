@@ -282,7 +282,7 @@ const RegistrationScreen = () => {
           {/* Login Link */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>Already have an account?</Text>
-            <TouchableOpacity onPress={() => router.push("/login")}>
+            <TouchableOpacity onPress={() => router.push("/ChurchLogin")}>
               <Text style={styles.footerLink}> Login</Text>
             </TouchableOpacity>
           </View>

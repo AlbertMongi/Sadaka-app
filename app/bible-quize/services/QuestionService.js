@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-const API_BASE = "http://localhost:8000/api/bible/quizzes";
+const API_BASE = "https://sadaka-plus-api.ludovick.site/api/bible/quizzes";
 
 const getToken = async () => {
   return await AsyncStorage.getItem('userToken');

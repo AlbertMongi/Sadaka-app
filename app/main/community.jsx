@@ -656,8 +656,7 @@
 //   },
 // });
 
-
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -666,50 +665,71 @@ import {
   Image,
   TouchableOpacity,
   SafeAreaView,
+  Modal,
+  StatusBar,
 } from 'react-native';
 import { Ionicons, Entypo } from '@expo/vector-icons';
+import { Video, ResizeMode } from 'expo-av';
 
 const ORANGE = '#FF6B00';
 
+// Replace with your actual MP4 video URLs
 const data = [
   {
     id: '1',
     title: '2 Most powerful prayers in the bible with teachings',
     subtitle: 'Psalms and blessing – 0 watching',
-    image: require('../../assets/images/onboarding1.jpg'),
+    thumbnail: require('../../assets/images/onboarding1.jpg'),
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
   },
   {
     id: '2',
     title: 'Faith that moves mountains – live teachings',
     subtitle: 'Daily devotion – 5 watching',
-    image: require('../../assets/images/onboarding1.jpg'),
+    thumbnail: require('../../assets/images/onboarding1.jpg'),
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
   },
   {
     id: '3',
     title: 'Evening intercession and fire prayers',
     subtitle: 'Evening session – 2 watching',
-    image: require('../../assets/images/onboarding1.jpg'),
+    thumbnail: require('../../assets/images/onboarding1.jpg'),
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
   },
   {
     id: '4',
     title: '2 Most powerful prayers in the bible with teachings',
     subtitle: 'Psalms and blessing – 0 watching',
-    image: require('../../assets/images/onboarding1.jpg'),
+    thumbnail: require('../../assets/images/onboarding1.jpg'),
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
   },
 ];
 
-export default function LiveTeachingsScreen({ navigation }) {
-  const renderItem = ({ item }) => (
-    <TouchableOpacity style={styles.card}>
-      <View style={styles.thumbnailContainer}>
-        <Image source={item.image} style={styles.thumbnail} resizeMode="cover" />
+export default function LiveTeachingsScreen() {
+  const [selectedVideo, setSelectedVideo] = useState(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const videoRef = useRef(null);
 
-        {/* Video Icon Overlay */}
+  const handlePlayVideo = (item) => {
+    setSelectedVideo(item);
+  };
+
+  const closeFullscreen = () => {
+    setIsFullscreen(false);
+    setTimeout(() => setSelectedVideo(null), 300);
+  };
+
+  const renderItem = ({ item }) => (
+    <TouchableOpacity style={styles.card} onPress={() => handlePlayVideo(item)}>
+      <View style={styles.thumbnailContainer}>
+        <Image source={item.thumbnail} style={styles.thumbnail} resizeMode="cover" />
+
+        {/* Play Icon */}
         <View style={styles.videoIconOverlay}>
           <Ionicons name="play-circle" size={50} color="white" />
         </View>
 
-        {/* Live badge */}
+        {/* Live Badge */}
         <View style={styles.liveBadge}>
           <Text style={styles.liveText}>Live</Text>
         </View>
@@ -734,14 +754,68 @@ export default function LiveTeachingsScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
       <View style={styles.container}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerText}>Live</Text>
+        </View>
+
         <FlatList
           data={data}
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => item.id}
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 20 }}
         />
       </View>
+
+      {/* Fullscreen Video Modal */}
+      <Modal
+        visible={!!selectedVideo}
+        transparent={false}
+        animationType="fade"
+        onRequestClose={closeFullscreen}
+      >
+        <SafeAreaView style={styles.fullscreenContainer}>
+          <StatusBar hidden={isFullscreen} />
+
+          {/* Video Player */}
+          <View style={isFullscreen ? styles.fullscreenVideo : styles.modalVideo}>
+            {selectedVideo && (
+              <Video
+                ref={videoRef}
+                source={{ uri: selectedVideo.videoUrl }}
+                style={StyleSheet.absoluteFill}
+                resizeMode={ResizeMode.CONTAIN}
+                useNativeControls
+                onFullscreenUpdate={(event) => {
+                  if (event.fullscreenUpdate === Video.FULLSCREEN_UPDATE_PLAYER_DID_PRESENT) {
+                    setIsFullscreen(true);
+                  } else if (event.fullscreenUpdate === Video.FULLSCREEN_UPDATE_PLAYER_WILL_DISMISS) {
+                    setIsFullscreen(false);
+                  }
+                }}
+              />
+            )}
+          </View>
+
+          {/* Close Button (Portrait Only) */}
+          {!isFullscreen && (
+            <TouchableOpacity style={styles.closeButton} onPress={closeFullscreen}>
+              <Ionicons name="close" size={28} color="#fff" />
+            </TouchableOpacity>
+          )}
+
+          {/* Video Info (Portrait Only) */}
+          {!isFullscreen && selectedVideo && (
+            <View style={styles.videoInfo}>
+              <Text style={styles.videoTitle}>{selectedVideo.title}</Text>
+              <Text style={styles.videoSubtitle}>{selectedVideo.subtitle}</Text>
+            </View>
+          )}
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -753,6 +827,16 @@ const styles = StyleSheet.create({
   },
   container: {
     padding: 16,
+  },
+  header: {
+    paddingVertical: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#222',
   },
   card: {
     marginBottom: 20,
@@ -778,7 +862,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.2)', // Optional: adds slight dark overlay
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
   },
   liveBadge: {
     position: 'absolute',
@@ -821,5 +905,46 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 12,
     color: '#666',
+  },
+
+  // Fullscreen
+  fullscreenContainer: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  fullscreenVideo: {
+    width: '100%',
+    height: '100%',
+  },
+  modalVideo: {
+    width: '100%',
+    height: 240,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 40,
+    right: 20,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 20,
+    padding: 8,
+    zIndex: 10,
+  },
+  videoInfo: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 16,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+  },
+  videoTitle: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  videoSubtitle: {
+    color: '#ddd',
+    fontSize: 13,
   },
 });

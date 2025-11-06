@@ -16,7 +16,7 @@ export const styles = StyleSheet.create({
     left: 20,
   },
    dateBox: {
-    flexDirection: 'row', // side by side (day + month)
+    flexDirection: 'row', 
     borderRadius: 8,
     overflow: 'hidden', // makes the two sections appear like one box
     elevation: 4,

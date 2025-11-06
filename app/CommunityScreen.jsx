@@ -366,11 +366,11 @@ export default function Community() {
         {/* Header */}
         <View style={[styles.header, { backgroundColor: '#fff' }]}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color="#E18731" />
+            <Ionicons name="chevron-back" size={24} color="#000" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Communities</Text>
           <TouchableOpacity onPress={() => router.push('/notification')}>
-            <Ionicons name="notifications-outline" size={24} color="#E18731" />
+            <Ionicons name="notifications-outline" size={24} color="#000" />
           </TouchableOpacity>
         </View>
 
