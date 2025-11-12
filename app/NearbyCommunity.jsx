@@ -191,7 +191,7 @@
 //     justifyContent: "space-between",
 //     paddingHorizontal: 16,
 //     paddingVertical: 12,
-
+//   fontFamily: "GothamBold",
 //     backgroundColor: "#fff",
 //     borderBottomWidth: 1,
 //     borderBottomColor: "#eee",
@@ -200,6 +200,7 @@
 //     fontSize: 18,
 //     fontWeight: "bold",
 //     color: "#000",
+//     fontFamily: "GothamBold",
 //   },
 //   map: {
 //     flex: 1,

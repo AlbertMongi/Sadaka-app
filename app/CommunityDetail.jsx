@@ -6,537 +6,524 @@ import {
   ActivityIndicator,
   StyleSheet,
   ScrollView,
-  Dimensions,
-  TouchableOpacity,
-  Alert,
   SafeAreaView,
-  Animated,
   Modal,
-  Pressable,
+  Animated,
+  Dimensions,
+  TouchableWithoutFeedback,
+  TouchableOpacity,
+  Share,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons, MaterialIcons, Entypo } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE_URL } from './apiConfig';
 
-const GOLD = '#FFA500';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const API_BASE = BASE_URL;
+const ORANGE = '#FF6B00';
+const FALLBACK_IMAGE =
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
+const IMAGE_HORIZONTAL_PADDING = 16;
 
 export default function CommunityDetail() {
   const { communityId } = useLocalSearchParams();
   const router = useRouter();
   const [community, setCommunity] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const headerFadeAnim = useRef(new Animated.Value(0)).current;
-  const logoScaleAnim = useRef(new Animated.Value(0)).current;
-  const infoDropUpAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
-  const buttonBounceAnim = useRef(new Animated.Value(1)).current;
-  const modalSlideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const [showSuccessSheet, setShowSuccessSheet] = useState(false);
+  const [showConfirmSheet, setShowConfirmSheet] = useState(false);
+  const [sheetMessage, setSheetMessage] = useState('');
+
+  // Bottom Sheet Animations
+  const successSheetAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const confirmSheetAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+
+  const openSheet = (anim) => {
+    Animated.timing(anim, {
+      toValue: 0,
+      duration: 350,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const closeSheet = (anim, setVisible) => {
+    Animated.timing(anim, {
+      toValue: SCREEN_HEIGHT,
+      duration: 300,
+      useNativeDriver: true,
+    }).start(() => setVisible(false));
+  };
 
   useEffect(() => {
-    let isMounted = true;
-
     const fetchCommunity = async () => {
-      if (!communityId) {
-        console.log('No communityId found in params');
-        return;
-      }
-
+      if (!communityId) return;
       try {
         setLoading(true);
         const token = await AsyncStorage.getItem('userToken');
         if (!token) {
-          Alert.alert('Error', 'User not authenticated. Please login.');
+          router.replace('/login');
           return;
         }
-
-        const res = await fetch(`${API_BASE}/communities/${communityId}`, {
+        const res = await fetch(`${BASE_URL}/communities/${communityId}`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
         });
-
         const json = await res.json();
-
         if (res.ok && json.success && json.data) {
-          if (isMounted) {
-            setCommunity({ ...json.data, isMember: json.data.joined });
-          }
-        } else {
-          if (isMounted) setError(json.message || 'Failed to fetch community data');
+          setCommunity({ ...json.data, isMember: json.data.joined });
         }
       } catch (err) {
-        if (isMounted) setError('Network error: ' + err.message);
+        console.error(err);
       } finally {
-        if (isMounted) setLoading(false);
+        setLoading(false);
       }
     };
-
     fetchCommunity();
-
-    // Animate header fade-in
-    Animated.timing(headerFadeAnim, {
-      toValue: 1,
-      duration: 600,
-      useNativeDriver: true,
-    }).start();
-
-    // Animate logo scale
-    Animated.timing(logoScaleAnim, {
-      toValue: 1,
-      duration: 500,
-      useNativeDriver: true,
-    }).start();
-
-    // Animate info section drop-up
-    Animated.timing(infoDropUpAnim, {
-      toValue: 0,
-      duration: 800,
-      useNativeDriver: true,
-    }).start();
-
-    // Animate button bounce
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(buttonBounceAnim, {
-          toValue: 1.05,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buttonBounceAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-
-    return () => {
-      isMounted = false;
-    };
   }, [communityId]);
 
-  useEffect(() => {
-    if (showConfirmModal) {
-      Animated.timing(modalSlideAnim, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      modalSlideAnim.setValue(SCREEN_HEIGHT);
-    }
-  }, [showConfirmModal]);
-
   const joinCommunity = async () => {
-    if (!community) return;
     setActionLoading(true);
-
     try {
       const token = await AsyncStorage.getItem('userToken');
-      if (!token) {
-        Alert.alert('Error', 'User not authenticated.');
-        setActionLoading(false);
-        return;
-      }
-
-      const res = await fetch(`${API_BASE}/communities/${communityId}/join`, {
+      const res = await fetch(`${BASE_URL}/communities/${communityId}/join`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
       });
-
       const json = await res.json();
-
       if (res.ok && json.success) {
         setCommunity(prev => ({ ...prev, isMember: true }));
-        Alert.alert('Success', 'You have joined the community.');
-      } else {
-        Alert.alert('Error', json.message || 'Failed to join community.');
+        setSheetMessage('You are now following this community!');
+        setShowSuccessSheet(true);
+        openSheet(successSheetAnim);
+        setTimeout(() => closeSheet(successSheetAnim, setShowSuccessSheet), 3000);
       }
     } catch (err) {
-      Alert.alert('Error', `Network error: ${err.message}`);
+      // Silent
     } finally {
       setActionLoading(false);
     }
   };
 
   const leaveCommunity = async () => {
-    if (!community) return;
     setActionLoading(true);
-
     try {
       const token = await AsyncStorage.getItem('userToken');
-      if (!token) {
-        Alert.alert('Error', 'User not authenticated.');
-        setActionLoading(false);
-        return;
-      }
-
-      const res = await fetch(`${API_BASE}/communities/${communityId}/leave`, {
+      const res = await fetch(`${BASE_URL}/communities/${communityId}/leave`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
       });
-
       const json = await res.json();
-
       if (res.ok && json.success) {
         setCommunity(prev => ({ ...prev, isMember: false }));
-        Alert.alert('Success', 'You have left the community.');
-        router.navigate('main/community');
-      } else {
-        Alert.alert('Error', json.message || 'Failed to leave community.');
+        setSheetMessage('You have unfollowed this community.');
+        setShowSuccessSheet(true);
+        openSheet(successSheetAnim);
+        setTimeout(() => closeSheet(successSheetAnim, setShowSuccessSheet), 3000);
+        // User stays on the same screen
       }
     } catch (err) {
-      Alert.alert('Error', `Network error: ${err.message}`);
+      // Silent
     } finally {
       setActionLoading(false);
-      setShowConfirmModal(false);
+      setShowConfirmSheet(false);
     }
   };
 
-  const leaveCommunityWithConfirm = () => {
-    setShowConfirmModal(true);
-  };
-
   const handleMembershipToggle = () => {
-    if (!community) return;
-    if (community.isMember) {
-      leaveCommunityWithConfirm();
+    if (community?.isMember) {
+      setShowConfirmSheet(true);
+      openSheet(confirmSheetAnim);
     } else {
       joinCommunity();
     }
   };
 
-  const closeConfirmModal = () => {
-    Animated.timing(modalSlideAnim, {
-      toValue: SCREEN_HEIGHT,
-      duration: 400,
-      useNativeDriver: true,
-    }).start(() => setShowConfirmModal(false));
+  const handleShare = async () => {
+    try {
+      const logoUri = community.logo?.startsWith('http')
+        ? community.logo
+        : `${BASE_URL}/${community.logo}`;
+
+      await Share.share({
+        message: `${community.name}\n\n${community.description || 'Join this amazing community!'}`,
+        url: logoUri,
+        title: community.name,
+      });
+    } catch (error) {
+      console.log('Share error:', error);
+    }
   };
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.center}>
-        <ActivityIndicator size="large" color={GOLD} />
-      </SafeAreaView>
-    );
-  }
-
-  if (error) {
-    return (
-      <SafeAreaView style={styles.center}>
-        <Text style={styles.errorText}>{error}</Text>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={ORANGE} />
+        </View>
       </SafeAreaView>
     );
   }
 
   if (!community) {
     return (
-      <SafeAreaView style={styles.center}>
-        <Text>No community data available.</Text>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingContainer}>
+          <Text style={styles.errorText}>Community not found.</Text>
+        </View>
       </SafeAreaView>
     );
   }
 
   const logoUri = community.logo?.startsWith('http')
     ? community.logo
-    : `${API_BASE}/${community.logo}`;
+    : `${BASE_URL}/${community.logo}`;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Animated.View style={[styles.headerContainer, { opacity: headerFadeAnim }]}>
-        <TouchableOpacity onPress={() => router.navigate('main/community')}>
-          <Ionicons name="arrow-back" size={24} color={GOLD} />
-        </TouchableOpacity>
-      </Animated.View>
-
-      <Animated.ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: logoScaleAnim } } }],
-          { useNativeDriver: true }
-        )}
-        scrollEventThrottle={16}
-      >
-        <Animated.View style={[styles.imageContainer, { transform: [{ scale: logoScaleAnim.interpolate({
-          inputRange: [-100, 0],
-          outputRange: [1.2, 1],
-          extrapolate: 'clamp',
-        }) }] }]}>
-          <Image source={{ uri: logoUri }} style={styles.logo} resizeMode="cover" />
-        </Animated.View>
-
-        <Animated.View style={[styles.infoContainer, { transform: [{ translateY: infoDropUpAnim }] }]}>
-          <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail">
-            {community.name}
-          </Text>
-          <Text style={styles.descriptionText}>
-            {community.description || 'No description provided.'}
-          </Text>
-          <View style={styles.detailRow}>
-            <Entypo name="map" size={16} color={GOLD} />
-            <Text style={styles.detailText}>
-              {community.region || 'N/A'}
-            </Text>
-          </View>
-          <View style={styles.detailRow}>
-            <MaterialIcons name="location-city" size={16} color={GOLD} />
-            <Text style={styles.detailText}>
-              {community.district || 'N/A'}
-            </Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Ionicons name="location-sharp" size={16} color={GOLD} />
-            <Text style={styles.detailText}>
-              {community.street || 'N/A'}
-            </Text>
-          </View>
-          <View style={styles.detailRow}>
-            <Ionicons name="call" size={16} color={GOLD} />
-            <Text style={styles.detailText}>
-              {community.phoneNo || 'N/A'}
-            </Text>
-          </View>
-          <View style={styles.detailRow}>
-            <MaterialIcons name="email" size={16} color={GOLD} />
-            <Text style={styles.detailText}>
-              {community.email || 'N/A'}
-            </Text>
-          </View>
-        </Animated.View>
-      </Animated.ScrollView>
-
-      <Animated.View style={[styles.actionButtonContainer, { transform: [{ scale: buttonBounceAnim }] }]}>
+    <SafeAreaView style={styles.safeArea}>
+      {/* Top Bar */}
+      <View style={styles.topBar}>
         <TouchableOpacity
-          style={[
-            styles.actionButton,
-            community.isMember ? styles.leaveButton : styles.joinButton,
-          ]}
-          onPress={handleMembershipToggle}
-          disabled={actionLoading}
-          activeOpacity={0.7}
+          style={styles.backButton}
+          onPress={() => router.push('/CommunityScreen')}
         >
-          <Text style={styles.actionText}>
-            {actionLoading
-              ? 'Processing...'
-              : community.isMember
-              ? 'Unfollow Community'
-              : 'Follow Community'}
-          </Text>
+          <Ionicons name="chevron-back" size={24} color="#000" />
         </TouchableOpacity>
-      </Animated.View>
+        <Text style={styles.mainTitle}>{community.name}</Text>
+        <View style={{ width: 36 }} />
+      </View>
 
-      <Modal
-        visible={showConfirmModal}
-        animationType="none"
-        transparent
-        onRequestClose={closeConfirmModal}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
       >
-        <Pressable style={styles.modalOverlay} onPress={closeConfirmModal}>
-          <Animated.View style={[styles.modalContainer, { transform: [{ translateY: modalSlideAnim }] }]}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Confirm Leave</Text>
-              <TouchableOpacity onPress={closeConfirmModal}>
-                <Ionicons name="close" size={24} color={GOLD} />
-              </TouchableOpacity>
+        {/* 1. HERO IMAGE */}
+        <View style={styles.imageContainer}>
+          <Image
+            source={{ uri: logoUri }}
+            style={styles.heroImage}
+            resizeMode="cover"
+            defaultSource={{ uri: FALLBACK_IMAGE }}
+          />
+          <View style={styles.imageOverlay} />
+        </View>
+
+        {/* 2. DESCRIPTION */}
+        <Text style={styles.description}>
+          {community.description || 'No description provided.'}
+        </Text>
+
+        {/* 3. LOCATION & CONTACT INFO - PLAIN TEXT */}
+        <View style={styles.infoContainer}>
+          {community.region && (
+            <View style={styles.infoRow}>
+              <Entypo name="location" size={16} color={ORANGE} />
+              <Text style={styles.infoText}>{community.region}, {community.district}, {community.street}</Text>
             </View>
-            <Text style={styles.modalText}>
-              Are you sure you want to leave {community.name}?
-            </Text>
-            <View style={styles.modalButtonContainer}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={closeConfirmModal}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.modalButtonText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.leaveButton]}
-                onPress={leaveCommunity}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.modalButtonText}>Leave</Text>
-              </TouchableOpacity>
+          )}
+          {/* {community.district && (
+            <View style={styles.infoRow}>
+              <MaterialIcons name="location-city" size={16} color={ORANGE} />
+              <Text style={styles.infoText}>{community.district}</Text>
             </View>
-          </Animated.View>
-        </Pressable>
+          )} */}
+          
+          {community.phoneNo && (
+            <View style={styles.infoRow}>
+              <Ionicons name="call" size={16} color={ORANGE} />
+              <Text style={styles.infoText}>{community.phoneNo}</Text>
+            </View>
+          )}
+          {community.email && (
+            <View style={styles.infoRow}>
+              <MaterialIcons name="email" size={16} color={ORANGE} />
+              <Text style={styles.infoText}>{community.email}</Text>
+            </View>
+          )}
+        </View>
+
+        {/* 4. ACTION BUTTONS */}
+        <View style={styles.buttonContainer}>
+          <View style={styles.actionButtons}>
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={handleMembershipToggle}
+              disabled={actionLoading}
+            >
+              {actionLoading ? (
+                <ActivityIndicator size={18} color={ORANGE} />
+              ) : (
+                <>
+                  <Ionicons
+                    name={community.isMember ? 'close-circle-outline' : 'checkmark-circle-outline'}
+                    size={20}
+                    color={ORANGE}
+                  />
+                  <Text style={styles.actionText}>
+                    {community.isMember ? 'Unfollow' : 'Follow'}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.actionBtn} onPress={handleShare}>
+              <Ionicons name="share-social-outline" size={20} color={ORANGE} />
+              <Text style={styles.actionText}>Share</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* SUCCESS BOTTOM SHEET */}
+      <Modal transparent visible={showSuccessSheet} onRequestClose={() => closeSheet(successSheetAnim, setShowSuccessSheet)}>
+        <TouchableWithoutFeedback onPress={() => closeSheet(successSheetAnim, setShowSuccessSheet)}>
+          <View style={styles.modalOverlay}>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[styles.sheet, { transform: [{ translateY: successSheetAnim }] }]}>
+                <View style={styles.sheetHandle} />
+                <Text style={styles.sheetTitle}>Success!</Text>
+                <Text style={styles.sheetSubtitle}>{sheetMessage}</Text>
+                <TouchableOpacity
+                  style={styles.doneBtn}
+                  onPress={() => closeSheet(successSheetAnim, setShowSuccessSheet)}
+                >
+                  <Text style={styles.doneText}>Done</Text>
+                </TouchableOpacity>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+
+      {/* CONFIRM UNFOLLOW BOTTOM SHEET */}
+      <Modal transparent visible={showConfirmSheet} onRequestClose={() => closeSheet(confirmSheetAnim, setShowConfirmSheet)}>
+        <TouchableWithoutFeedback onPress={() => closeSheet(confirmSheetAnim, setShowConfirmSheet)}>
+          <View style={styles.modalOverlay}>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[styles.sheet, { transform: [{ translateY: confirmSheetAnim }] }]}>
+                <View style={styles.sheetHandle} />
+                <Text style={styles.sheetTitle}>Leave Community?</Text>
+                <Text style={styles.sheetSubtitle}>
+                  Are you sure you want to unfollow {community.name}?
+                </Text>
+                <View style={styles.confirmButtons}>
+                  <TouchableOpacity
+                    style={[styles.confirmBtn, styles.cancelBtn]}
+                    onPress={() => closeSheet(confirmSheetAnim, setShowConfirmSheet)}
+                  >
+                    <Text style={styles.cancelText}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.confirmBtn, styles.leaveBtn]}
+                    onPress={leaveCommunity}
+                  >
+                    <Text style={styles.leaveText}>Leave</Text>
+                  </TouchableOpacity>
+                </View>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
       </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: '#fff',
   },
-  center: {
+  loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 16,
-  },
-  headerContainer: {
-    position: 'absolute',
-    top: 16,
-    left: 16,
-    zIndex: 10,
-    padding: 8,
-  },
-  scrollContainer: {
-    paddingBottom: 120,
-    paddingTop: 0, // Adjusted to ensure image starts at top
-  },
-  imageContainer: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.55,
-    overflow: 'hidden',
-  },
-  logo: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#eee',
-  },
-  infoContainer: {
-    padding: 24,
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    marginTop: -32,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: -2 },
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#111',
-    marginBottom: 8,
-    fontFamily: 'System',
-  },
-  descriptionText: {
-    fontSize: 15,
-    color: '#333',
-    lineHeight: 24,
-    marginBottom: 16,
-    fontFamily: 'System',
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  detailText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#333',
-    marginLeft: 8,
-    fontFamily: 'System',
-  },
-  actionButtonContainer: {
-    position: 'absolute',
-    bottom: 32,
-    left: 24,
-    right: 24,
-  },
-  actionButton: {
-    borderRadius: 24,
-    paddingVertical: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  joinButton: {
-    backgroundColor: GOLD,
-  },
-  leaveButton: {
-    backgroundColor: '#d9534f',
-  },
-  actionText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-    fontFamily: 'System',
   },
   errorText: {
-    color: 'red',
     fontSize: 16,
-    textAlign: 'center',
+    color: 'red',
+    fontFamily: 'GothamMedium',
   },
+  topBar: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    borderBottomColor: '#eee',
+    // borderBottomWidth: 1,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  mainTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111',
+    flex: 1,
+    textAlign: 'center',
+    fontFamily: 'GothamBold',
+  },
+  scrollContent: {
+    paddingBottom: 100,
+  },
+  imageContainer: {
+    position: 'relative',
+    width: SCREEN_WIDTH - 2 * IMAGE_HORIZONTAL_PADDING,
+    height: 240,
+    marginHorizontal: IMAGE_HORIZONTAL_PADDING,
+    marginTop: 16,
+    marginBottom: 20,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  imageOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
+  description: {
+    fontSize: 15,
+    color: '#333',
+    lineHeight: 23,
+    paddingHorizontal: 16,
+    marginBottom: 16,
+    fontFamily: 'GothamMedium',
+  },
+
+  // CONTACT & LOCATION INFO - PLAIN TEXT
+  infoContainer: {
+    paddingHorizontal: 16,
+    marginBottom: 24,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  infoText: {
+    fontSize: 15,
+    color: '#333',
+    marginLeft: 10,
+    fontFamily: 'GothamMedium',
+    lineHeight: 22,
+  },
+
+  // ACTION BUTTONS
+  buttonContainer: {
+    paddingHorizontal: 16,
+    marginBottom: 24,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f5f5f5',
+    paddingVertical: 14,
+    borderRadius: 20,
+    marginHorizontal: 6,
+  },
+  actionText: {
+    fontSize: 14,
+    marginLeft: 8,
+    fontWeight: '600',
+    fontFamily: 'GothamBold',
+    color: ORANGE,
+  },
+
+  // Bottom Sheets
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
-  modalContainer: {
+  sheet: {
     backgroundColor: '#fff',
-    padding: 24,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    marginHorizontal: 0,
-    elevation: 5,
-    width: SCREEN_WIDTH,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 16,
+    paddingHorizontal: 24,
+    paddingBottom: 32,
+    maxHeight: SCREEN_HEIGHT * 0.7,
   },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  sheetHandle: {
+    width: 40,
+    height: 5,
+    backgroundColor: '#ddd',
+    borderRadius: 3,
+    alignSelf: 'center',
     marginBottom: 16,
   },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: GOLD,
-    fontFamily: 'System',
+  sheetTitle: {
+    fontSize: 19,
+    fontFamily: 'GothamBold',
+    color: '#222',
+    textAlign: 'center',
+    marginBottom: 8,
   },
-  modalText: {
-    fontSize: 16,
-    color: '#333',
+  sheetSubtitle: {
+    fontSize: 15,
+    color: '#666',
     textAlign: 'center',
     marginBottom: 24,
-    fontFamily: 'System',
+    fontFamily: 'GothamMedium',
   },
-  modalButtonContainer: {
+  doneBtn: {
+    backgroundColor: ORANGE,
+    paddingVertical: 16,
+    borderRadius: 30,
+    alignItems: 'center',
+  },
+  doneText: {
+    color: '#fff',
+    fontSize: 16,
+    fontFamily: 'GothamBold',
+  },
+  confirmButtons: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 12,
   },
-  modalButton: {
+  confirmBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
+    paddingVertical: 14,
+    borderRadius: 30,
     alignItems: 'center',
-    marginHorizontal: 8,
   },
-  cancelButton: {
-    backgroundColor: '#f8f8f8',
+  cancelBtn: {
+    backgroundColor: '#f0f0f0',
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: '#ddd',
   },
-  modalButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    fontFamily: 'System',
+  leaveBtn: {
+    backgroundColor: '#d9534f',
+  },
+  cancelText: {
+    color: '#666',
+    fontSize: 15,
+    fontFamily: 'GothamBold',
+  },
+  leaveText: {
+    color: '#fff',
+    fontSize: 15,
+    fontFamily: 'GothamBold',
   },
 });

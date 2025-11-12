@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,50 +6,49 @@ import {
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
+  Modal,
+  Animated,
+  Dimensions,
+  PanResponder,
+  TouchableWithoutFeedback,
+  ScrollView,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { BASE_URL } from './apiConfig'; // ✅ Correct path
+import { BASE_URL } from './apiConfig';
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const GOLD = '#E18731'; // Match MorePage
 
 export default function NotificationScreen() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState(null);
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const sheetAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const router = useRouter();
 
   const fetchNotifications = async () => {
     try {
-      const token = await AsyncStorage.getItem('userToken'); // Get token from storage
+      const token = await AsyncStorage.getItem('userToken');
       if (!token) {
-        console.warn('No auth token found');
         setNotifications([]);
         setLoading(false);
         return;
       }
 
-      const response = await fetch(
-        `${BASE_URL}/notifications/user/`,
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`, // Send token in header
-          },
-        }
-      );
+      const response = await fetch(`${BASE_URL}/notifications/user/`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-
-      if (Array.isArray(data)) {
-        setNotifications(data);
-      } else {
-        console.error('Unexpected response format:', data);
-        setNotifications([]);
-      }
+      setNotifications(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
       setNotifications([]);
@@ -62,12 +61,57 @@ export default function NotificationScreen() {
     fetchNotifications();
   }, []);
 
-  const hasUnread = Array.isArray(notifications)
-    ? notifications.some((n) => !n.readAt)
-    : false;
+  const hasUnread = notifications.some((n) => !n.readAt);
+
+  // === OPEN SHEET ===
+  const openSheet = (item) => {
+    setSelected(item);
+    setSheetVisible(true);
+    Animated.timing(sheetAnim, {
+      toValue: 0,
+      duration: 350,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // === CLOSE SHEET ===
+  const closeSheet = () => {
+    Animated.timing(sheetAnim, {
+      toValue: SCREEN_HEIGHT,
+      duration: 300,
+      useNativeDriver: true,
+    }).start(() => {
+      setSheetVisible(false);
+      setSelected(null);
+    });
+  };
+
+  // === PAN RESPONDER (DRAG TO CLOSE) ===
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, gesture) => {
+        if (gesture.dy > 0) {
+          sheetAnim.setValue(gesture.dy);
+        }
+      },
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dy > 120 || gesture.vy > 0.5) {
+          closeSheet();
+        } else {
+          Animated.spring(sheetAnim, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    })
+  ).current;
 
   const renderNotification = ({ item }) => (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.7}
+      onPress={() => openSheet(item)}
       style={[
         styles.notificationCard,
         !item.readAt && styles.unreadNotification,
@@ -93,7 +137,7 @@ export default function NotificationScreen() {
           timeStyle: 'short',
         })}
       </Text>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -102,11 +146,8 @@ export default function NotificationScreen() {
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace('main/index1'); // fallback route (home)
-            }
+            if (router.canGoBack()) router.back();
+            else router.replace('main/index1');
           }}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
@@ -121,13 +162,9 @@ export default function NotificationScreen() {
         <View style={{ width: 20 }} />
       </View>
 
-      {/* Notifications List */}
+      {/* List */}
       {loading ? (
-        <ActivityIndicator
-          size="large"
-          color="#FF8C00"
-          style={{ marginTop: 50 }}
-        />
+        <ActivityIndicator size="large" color="#FF8C00" style={{ marginTop: 50 }} />
       ) : notifications.length > 0 ? (
         <FlatList
           data={notifications}
@@ -138,21 +175,54 @@ export default function NotificationScreen() {
         />
       ) : (
         <View style={styles.emptyContainer}>
-          <Ionicons
-            name="notifications-off-outline"
-            size={64}
-            color="#FF8C00"
-          />
+          <Ionicons name="notifications-off-outline" size={64} color="#FF8C00" />
           <Text style={styles.emptyText}>No notifications yet</Text>
           <Text style={styles.emptySubText}>
             Once you receive notifications, they’ll appear here.
           </Text>
         </View>
       )}
+
+      {/* === CUSTOM BOTTOM SHEET (like MorePage) === */}
+      <Modal transparent visible={sheetVisible} onRequestClose={closeSheet}>
+        <TouchableWithoutFeedback onPress={closeSheet}>
+          <View style={sheetStyles.modalOverlay}>
+            <TouchableWithoutFeedback>
+              <Animated.View
+                style={[
+                  sheetStyles.sheetContainer,
+                  { transform: [{ translateY: sheetAnim }] },
+                ]}
+                {...panResponder.panHandlers}
+              >
+                <View style={sheetStyles.sheetHandle} />
+                <Text style={sheetStyles.sheetTitle}>
+                  {selected?.title || 'Notification'}
+                </Text>
+
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  <Text style={sheetStyles.message}>
+                    {selected?.message || 'No message'}
+                  </Text>
+                  <Text style={sheetStyles.date}>
+                    {selected?.createdAt
+                      ? new Date(selected.createdAt).toLocaleString(undefined, {
+                          dateStyle: 'full',
+                          timeStyle: 'short',
+                        })
+                      : ''}
+                  </Text>
+                </ScrollView>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </View>
   );
 }
 
+/* === ORIGINAL STYLES === */
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -176,7 +246,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#007BFF', // Blue dot for unread
+    backgroundColor: '#007BFF',
   },
   listContainer: {
     paddingBottom: 20,
@@ -237,5 +307,57 @@ const styles = StyleSheet.create({
     color: '#555',
     textAlign: 'center',
     paddingHorizontal: 30,
+  },
+});
+
+/* === BOTTOM SHEET STYLES (MATCH MorePage) === */
+const sheetStyles = StyleSheet.create({
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  sheetContainer: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 16,
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+    maxHeight: SCREEN_HEIGHT * 0.85,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 20,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 5,
+    backgroundColor: '#DDD',
+    borderRadius: 3,
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  sheetTitle: {
+    fontSize: 19,
+    fontWeight: 'bold',
+    color: '#222',
+    textAlign: 'center',
+    marginBottom: 16,
+    fontFamily: 'GothamBold',
+  },
+  message: {
+    fontSize: 14.5,
+    color: '#444',
+    lineHeight: 23,
+    marginBottom: 12,
+    fontFamily: 'GothamMedium',
+  },
+  date: {
+    fontSize: 12,
+    color: '#888',
+    textAlign: 'right',
+    fontFamily: 'GothamMedium',
   },
 });

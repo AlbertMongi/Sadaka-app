@@ -365,12 +365,15 @@ export default function Community() {
       <View style={[styles.container, { backgroundColor: '#fff' }]}>
         {/* Header */}
         <View style={[styles.header, { backgroundColor: '#fff' }]}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={24} color="#000" />
-          </TouchableOpacity>
+         <TouchableOpacity
+                   style={styles.backButton}
+                   onPress={() => router.push('/main/more')}
+                 >
+                   <Ionicons name="chevron-back" size={24} color="#000" />
+                 </TouchableOpacity>
           <Text style={styles.headerTitle}>Communities</Text>
           <TouchableOpacity onPress={() => router.push('/notification')}>
-            <Ionicons name="notifications-outline" size={24} color="#000" />
+            {/* <Ionicons name="notifications-outline" size={24} color="#000" /> */}
           </TouchableOpacity>
         </View>
 

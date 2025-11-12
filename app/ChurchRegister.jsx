@@ -1,3 +1,4 @@
+// app/auth/RegistrationScreen.jsx
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
@@ -32,6 +33,7 @@ const RegistrationScreen = () => {
     street: "",
     phoneNo: "",
     email: "",
+    description: "", // ← ADDED
     password: "",
     confirmPassword: "",
   });
@@ -45,9 +47,7 @@ const RegistrationScreen = () => {
     const fetchRole = async () => {
       try {
         const storedRole = await AsyncStorage.getItem("userRole");
-        if (storedRole) {
-          setRole(storedRole);
-        }
+        if (storedRole) setRole(storedRole);
       } catch (err) {
         console.error("Error fetching role:", err);
       }
@@ -60,20 +60,38 @@ const RegistrationScreen = () => {
   };
 
   const handleRegister = async () => {
+    // ── VALIDATION ─────────────────────────────────────
     if (form.password !== form.confirmPassword) {
       alert("Passwords do not match");
       return;
     }
     if (form.password.length < 8) {
-      alert("Password must contain at least 8 characters");
+      alert("Password must be at least 8 characters");
+      return;
+    }
+    if (!form.email.includes("@") || !form.email.includes(".")) {
+      alert("Please enter a valid email");
+      return;
+    }
+    if (!form.phoneNo.match(/^\d{10}$/)) {
+      alert("Phone number must be 10 digits");
       return;
     }
 
-    const formData = new FormData();
-    Object.keys(form).forEach((key) => {
-      formData.append(key, String(form[key]));
-    });
-    formData.append("role", role);
+    const payload = {
+      name: form.name.trim(),
+      region: form.region.trim(),
+      denomination: form.denomination.trim(),
+      registrationNumber: form.registrationNumber.trim(),
+      district: form.district.trim(),
+      street: form.street.trim(),
+      phoneNo: form.phoneNo.trim(),
+      email: form.email.trim().toLowerCase(),
+      description: form.description.trim(),
+      role: role || "church",
+      password: form.password,
+      confirmPassword: form.confirmPassword,
+    };
 
     setLoading(true);
 
@@ -81,22 +99,22 @@ const RegistrationScreen = () => {
       const response = await fetch(`${BASE_URL}/auth/church/self-on-board`, {
         method: "POST",
         headers: {
-          "Content-Type": "multipart/form-data",
+          "Content-Type": "application/json",
         },
-        body: formData,
+        body: JSON.stringify(payload), // ← JSON, NOT FormData
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        alert("Registration successful!");
-        router.push("/otp");
+        alert("Registration successful! Please verify your email.");
+        router.replace("/otp3"); // or push
       } else {
         alert(data.message || "Registration failed. Please try again.");
       }
     } catch (error) {
       console.error("Registration error:", error);
-      alert("An error occurred. Please check your network and try again.");
+      alert("Network error. Please check your connection.");
     } finally {
       setLoading(false);
     }
@@ -112,8 +130,7 @@ const RegistrationScreen = () => {
           contentContainerStyle={[
             styles.container,
             {
-              paddingTop:
-                Platform.OS === "android" ? StatusBar.currentHeight : 0,
+              paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
             },
           ]}
           keyboardShouldPersistTaps="handled"
@@ -122,11 +139,11 @@ const RegistrationScreen = () => {
 
           {/* Organization Name */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Organization Name</Text>
+            <Text style={styles.label}>Organization Name *</Text>
             <TextInput
               style={styles.input}
               value={form.name}
-              onChangeText={(text) => handleChange("name", text)}
+              onChangeText={(t) => handleChange("name", t)}
               placeholder="Enter Organization Name"
               placeholderTextColor="#aaa"
             />
@@ -134,34 +151,34 @@ const RegistrationScreen = () => {
 
           {/* Denomination */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Denomination</Text>
+            <Text style={styles.label}>Denomination *</Text>
             <TextInput
               style={styles.input}
               value={form.denomination}
-              onChangeText={(text) => handleChange("denomination", text)}
+              onChangeText={(t) => handleChange("denomination", t)}
               placeholder="Enter Denomination"
               placeholderTextColor="#aaa"
             />
           </View>
 
-          {/* Region and District side-by-side */}
+          {/* Region & District */}
           <View style={styles.row}>
             <View style={[styles.inputWrapper, styles.halfInput]}>
-              <Text style={styles.label}>Region</Text>
+              <Text style={styles.label}>Region *</Text>
               <TextInput
                 style={styles.input}
                 value={form.region}
-                onChangeText={(text) => handleChange("region", text)}
+                onChangeText={(t) => handleChange("region", t)}
                 placeholder="Region"
                 placeholderTextColor="#aaa"
               />
             </View>
             <View style={[styles.inputWrapper, styles.halfInput]}>
-              <Text style={styles.label}>District</Text>
+              <Text style={styles.label}>District *</Text>
               <TextInput
                 style={styles.input}
                 value={form.district}
-                onChangeText={(text) => handleChange("district", text)}
+                onChangeText={(t) => handleChange("district", t)}
                 placeholder="District"
                 placeholderTextColor="#aaa"
               />
@@ -170,11 +187,11 @@ const RegistrationScreen = () => {
 
           {/* Registration Number */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Registration Number</Text>
+            <Text style={styles.label}>Registration Number *</Text>
             <TextInput
               style={styles.input}
               value={form.registrationNumber}
-              onChangeText={(text) => handleChange("registrationNumber", text)}
+              onChangeText={(t) => handleChange("registrationNumber", t)}
               placeholder="Enter Registration Number"
               placeholderTextColor="#aaa"
             />
@@ -182,11 +199,11 @@ const RegistrationScreen = () => {
 
           {/* Street */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Street</Text>
+            <Text style={styles.label}>Street *</Text>
             <TextInput
               style={styles.input}
               value={form.street}
-              onChangeText={(text) => handleChange("street", text)}
+              onChangeText={(t) => handleChange("street", t)}
               placeholder="Enter Street"
               placeholderTextColor="#aaa"
             />
@@ -194,12 +211,12 @@ const RegistrationScreen = () => {
 
           {/* Phone Number */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Phone Number</Text>
+            <Text style={styles.label}>Phone Number *</Text>
             <TextInput
               style={styles.input}
               value={form.phoneNo}
-              onChangeText={(text) => handleChange("phoneNo", text)}
-              placeholder="Enter Phone Number"
+              onChangeText={(t) => handleChange("phoneNo", t)}
+              placeholder="e.g. 0501234567"
               keyboardType="phone-pad"
               placeholderTextColor="#aaa"
             />
@@ -207,26 +224,41 @@ const RegistrationScreen = () => {
 
           {/* Email */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>Email *</Text>
             <TextInput
               style={styles.input}
               value={form.email}
-              onChangeText={(text) => handleChange("email", text)}
+              onChangeText={(t) => handleChange("email", t)}
               placeholder="Enter Email"
               keyboardType="email-address"
+              autoCapitalize="none"
+              placeholderTextColor="#aaa"
+            />
+          </View>
+
+          {/* Description */}
+          <View style={styles.inputWrapper}>
+            <Text style={styles.label}>Description *</Text>
+            <TextInput
+              style={[styles.input, { height: 80, textAlignVertical: "top" }]}
+              value={form.description}
+              onChangeText={(t) => handleChange("description", t)}
+              placeholder="Briefly describe your organization"
+              multiline
+              numberOfLines={4}
               placeholderTextColor="#aaa"
             />
           </View>
 
           {/* Password */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Password</Text>
+            <Text style={styles.label}>Password *</Text>
             <View style={styles.passwordContainer}>
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, { flex: 1, backgroundColor: "transparent" }]}
                 value={form.password}
-                onChangeText={(text) => handleChange("password", text)}
-                placeholder="Password"
+                onChangeText={(t) => handleChange("password", t)}
+                placeholder="Min 8 characters"
                 secureTextEntry={!showPassword}
                 placeholderTextColor="#aaa"
               />
@@ -242,15 +274,13 @@ const RegistrationScreen = () => {
 
           {/* Confirm Password */}
           <View style={styles.inputWrapper}>
-            <Text style={styles.label}>Confirm Password</Text>
+            <Text style={styles.label}>Confirm Password *</Text>
             <View style={styles.passwordContainer}>
               <TextInput
-                style={[styles.input, { flex: 1 }]}
+                style={[styles.input, { flex: 1, backgroundColor: "transparent" }]}
                 value={form.confirmPassword}
-                onChangeText={(text) =>
-                  handleChange("confirmPassword", text)
-                }
-                placeholder="Confirm Password"
+                onChangeText={(t) => handleChange("confirmPassword", t)}
+                placeholder="Re-enter password"
                 secureTextEntry={!showConfirmPassword}
                 placeholderTextColor="#aaa"
               />
@@ -266,9 +296,9 @@ const RegistrationScreen = () => {
             </View>
           </View>
 
-          {/* Submit Button */}
+          {/* Submit */}
           <TouchableOpacity
-            style={styles.button}
+            style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleRegister}
             disabled={loading}
           >
@@ -282,7 +312,7 @@ const RegistrationScreen = () => {
           {/* Login Link */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>Already have an account?</Text>
-            <TouchableOpacity onPress={() => router.push("/ChurchLogin")}>
+            <TouchableOpacity onPress={() => router.push("/login")}>
               <Text style={styles.footerLink}> Login</Text>
             </TouchableOpacity>
           </View>
@@ -312,6 +342,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 5,
     fontWeight: "600",
+    color: "#333",
   },
   input: {
     backgroundColor: "#f2f2f2",
@@ -332,6 +363,9 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     alignItems: "center",
     marginTop: 10,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
   },
   buttonText: {
     color: "#fff",

@@ -596,9 +596,6 @@
 //   },
 // });
 
-
-
-
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -743,76 +740,14 @@ const FullPageSkeleton = () => (
   </SafeAreaView>
 );
 
-// Utility Functions
-const formatDate = (dateString) => {
-  const dateObj = new Date(dateString);
-  if (isNaN(dateObj.getTime())) {
-    return { day: 'N/A', month: 'N/A', time: 'N/A' };
-  }
-  const day = dateObj.getDate().toString().padStart(2, '0');
-  const month = dateObj.toLocaleString('default', { month: 'short' });
-  const hours = dateObj.getHours();
-  const minutes = dateObj.getMinutes().toString().padStart(2, '0');
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  const time = `${hour12}:${minutes} ${ampm}`;
-  return { day, month, time };
-};
-
-// Custom Dropdown Component
-const CustomDropdown = ({ options, selectedValue, onSelect, placeholder, disabled }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(10)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
-
-  return (
-    <Animated.View style={[styles.dropdownContainer, { opacity: fadeAnim, transform: [{ translateY: slideAnim }], zIndex: 1000 }]}>
-      <TouchableOpacity
-        style={[styles.customDropdown, disabled && styles.disabledDropdown]}
-        disabled={disabled}
-        onPress={() => !disabled && setIsOpen(prev => !prev)}
-      >
-        <Text style={[styles.dropdownText, !selectedValue && styles.placeholderText]}>
-          {disabled ? 'Loading...' : selectedValue || placeholder}
-        </Text>
-        <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#FF8C00" />
-      </TouchableOpacity>
-      {isOpen && !disabled && (
-        <View style={styles.dropdownMenu}>
-          <ScrollView nestedScrollEnabled>
-            {options.map(opt => (
-              <TouchableOpacity
-                key={opt.value}
-                style={styles.dropdownItem}
-                onPress={() => {
-                  onSelect(opt.value);
-                  setIsOpen(false);
-                }}
-              >
-                <Text style={styles.dropdownItemText}>{opt.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-    </Animated.View>
-  );
-};
+// EMPTY STATE – MATCHES WalletScreen
+const EmptyState = ({ icon, title, subtitle }) => (
+  <View style={styles.emptyContainer}>
+    <Ionicons name={icon} size={48} color={GOLD} />
+    <Text style={styles.emptyTitle}>{title}</Text>
+    <Text style={styles.emptySubtitle}>{subtitle}</Text>
+  </View>
+);
 
 const HomeScreen = () => {
   const router = useRouter();
@@ -846,15 +781,14 @@ const HomeScreen = () => {
     { fade: new Animated.Value(0), slide: new Animated.Value(30) },
   ]);
 
-  // Labels for internationalization
+  // Labels
   const labels = {
     en: {
       scripture: 'Verse of the Day',
       sermons: 'Sermons',
       churchActivity: 'Bible quiz',
-      community: 'Community',
       noScripture: 'No verse available',
-      noScriptureSub: ' Check back later for todays verse.',
+      noScriptureSub: 'Check back later for today\'s verse.',
       noSermons: 'No sermons available',
       noSermonsSub: 'Connect with your church community to access reflections.',
     },
@@ -862,7 +796,6 @@ const HomeScreen = () => {
       scripture: 'Neno la Leo',
       sermons: 'Mahubiri',
       churchActivity: 'Shughuli za Kanisa',
-      community: 'Jumuiya',
       noScripture: 'Hakuna maandiko yanayopatikana',
       noScriptureSub: 'Rudi baadaye kwa neno la leo.',
       noSermons: 'Hakuna mahubiri yanayopatikana',
@@ -870,16 +803,13 @@ const HomeScreen = () => {
     },
   };
 
-  // Toggle language
-  const toggleLanguage = () => setLanguage((prev) => (prev === 'en' ? 'sw' : 'en'));
+  const toggleLanguage = () => setLanguage(prev => (prev === 'en' ? 'sw' : 'en'));
 
-  // Enhanced fetch with retry logic
+  // Fetch with retry
   const fetchWithToken = async (url, options = {}, retries = MAX_RETRIES) => {
     try {
       const token = await AsyncStorage.getItem('userToken');
-      if (!token) {
-        throw new Error('No authentication token found. Please log in again.');
-      }
+      if (!token) throw new Error('No token');
 
       const res = await fetch(url, {
         headers: {
@@ -893,125 +823,103 @@ const HomeScreen = () => {
       if (!res.ok) {
         if (res.status === 401 && retries > 0) {
           await AsyncStorage.removeItem('userToken');
-          throw new Error('Authentication token expired. Please log in again.');
+          throw new Error('Token expired');
         }
-        throw new Error(`HTTP error! status: ${res.status}`);
+        throw new Error(`HTTP ${res.status}`);
       }
 
-      const contentType = res.headers.get('content-type');
-      if (contentType && contentType.includes('application/json')) {
-        const data = await res.json();
-        if (!data.success) {
-          throw new Error(data.message || 'API request unsuccessful');
-        }
-        return data;
-      } else {
-        throw new Error('Invalid response format: Expected JSON');
-      }
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'API error');
+      return data;
     } catch (error) {
       if (retries > 0) {
-        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
+        await new Promise(r => setTimeout(r, RETRY_DELAY));
         return fetchWithToken(url, options, retries - 1);
       }
       throw error;
     }
   };
 
-  // Cache key generator
-  const getCacheKey = (type) => `home_${type}_${selectedCommunityId || 'no_community'}`;
+  const getCacheKey = (type) => `home_${type}_${selectedCommunityId || 'none'}`;
 
-  // Load cached data
   const loadCachedData = async () => {
     try {
       const cachedScriptures = await AsyncStorage.getItem(getCacheKey('scriptures'));
       if (cachedScriptures) {
-        const parsedScriptures = JSON.parse(cachedScriptures);
-        setScriptures(parsedScriptures);
+        const parsed = JSON.parse(cachedScriptures);
+        setScriptures(parsed);
         setCurrentScriptureIndex(0);
-        scriptureAnims.current = parsedScriptures.map(() => ({
+        scriptureAnims.current = parsed.map(() => ({
           fade: new Animated.Value(0),
           scale: new Animated.Value(0.8),
         }));
-        const initialLikes = {};
-        const initialLikedStatus = {};
-        const initialShares = {};
-        parsedScriptures.forEach((scripture) => {
-          initialLikes[scripture.id] = scripture.likes;
-          initialLikedStatus[scripture.id] = scripture.liked;
-          initialShares[scripture.id] = scripture.shares;
+        const likesObj = {}, likedObj = {}, sharesObj = {};
+        parsed.forEach(s => {
+          likesObj[s.id] = s.likes;
+          likedObj[s.id] = s.liked;
+          sharesObj[s.id] = s.shares;
         });
-        setLikes(initialLikes);
-        setLikedStatus(initialLikedStatus);
-        setShares(initialShares);
+        setLikes(likesObj);
+        setLikedStatus(likedObj);
+        setShares(sharesObj);
       }
 
       if (selectedCommunityId) {
         const cachedSermons = await AsyncStorage.getItem(getCacheKey('sermons'));
         if (cachedSermons) {
-          const parsedSermons = JSON.parse(cachedSermons);
-          setSermons(parsedSermons);
-          sermonAnims.current = parsedSermons.map(() => ({
+          const parsed = JSON.parse(cachedSermons);
+          setSermons(parsed);
+          sermonAnims.current = parsed.map(() => ({
             fade: new Animated.Value(0),
             slide: new Animated.Value(30),
           }));
         }
       }
 
-      return !!(cachedScriptures && (!selectedCommunityId || cachedSermons));
-    } catch (error) {
+      return !!(cachedScriptures && (!selectedCommunityId || await AsyncStorage.getItem(getCacheKey('sermons'))));
+    } catch {
       return false;
     }
   };
 
-  // Cache data
   const cacheData = async () => {
     try {
       if (scriptures.length > 0) await AsyncStorage.setItem(getCacheKey('scriptures'), JSON.stringify(scriptures));
       if (selectedCommunityId && sermons.length > 0) await AsyncStorage.setItem(getCacheKey('sermons'), JSON.stringify(sermons));
-    } catch (error) {
-    }
+    } catch {}
   };
 
-  // Fetch joined communities
   const fetchJoinedCommunities = async () => {
     setLoadingCommunities(true);
     try {
       const res = await fetchWithToken(`${BASE_URL}/communities/joined`);
       if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
-        const formattedCommunities = res.data.map((c) => ({
+        const communities = res.data.map(c => ({
           id: c.id.toString(),
-          name: c.name || 'Unnamed Community',
+          name: c.name || 'Unnamed',
           image: c.logo || FALLBACK_IMAGE,
         }));
-        setJoinedCommunities(formattedCommunities);
-        const storedCommunityId = await AsyncStorage.getItem('selectedCommunityId');
-        const initialId = storedCommunityId && formattedCommunities.some(c => c.id === storedCommunityId)
-          ? storedCommunityId
-          : formattedCommunities[0].id;
-        setSelectedCommunityId(initialId);
-        await AsyncStorage.setItem('selectedCommunityId', initialId.toString());
+        setJoinedCommunities(communities);
+        const stored = await AsyncStorage.getItem('selectedCommunityId');
+        const id = stored && communities.some(c => c.id === stored) ? stored : communities[0].id;
+        setSelectedCommunityId(id);
+        await AsyncStorage.setItem('selectedCommunityId', id);
       } else {
         setJoinedCommunities([]);
         setSelectedCommunityId(null);
         await AsyncStorage.removeItem('selectedCommunityId');
       }
-    } catch (error) {
+    } catch {
       setJoinedCommunities([]);
       setSelectedCommunityId(null);
-      await AsyncStorage.removeItem('selectedCommunityId');
     } finally {
       setLoadingCommunities(false);
     }
   };
 
-  // Validate image URL
-  const isValidImageUrl = (url) => {
-    if (!url || typeof url !== 'string') return false;
-    return url.startsWith('http://') || url.startsWith('https://');
-  };
+  const isValidImageUrl = (url) => url && typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'));
 
-  // Fetch data from API
-  const fetchData = async (forceFetch = false) => {
+  const fetchData = async (force = false) => {
     if (!selectedCommunityId) {
       setScriptures([]);
       setSermons([]);
@@ -1025,9 +933,9 @@ const HomeScreen = () => {
     setLoadingSermons(true);
     setIsInitialLoading(true);
 
-    if (!forceFetch) {
-      const hasCache = await loadCachedData();
-      if (hasCache) {
+    if (!force) {
+      const cached = await loadCachedData();
+      if (cached) {
         setLoadingScripture(false);
         setLoadingSermons(false);
         setIsInitialLoading(false);
@@ -1037,69 +945,59 @@ const HomeScreen = () => {
     }
 
     try {
-      const scriptureUrl = `${BASE_URL}/scriptures/user/${selectedCommunityId}`;
-      const scriptureRes = await fetchWithToken(scriptureUrl);
-      if (scriptureRes?.success && Array.isArray(scriptureRes.data)) {
-        const scriptureData = scriptureRes.data.map((apiScripture) => ({
-          id: apiScripture.id.toString(),
-          label: apiScripture.label || 'Verse of the Day',
-          verse_reference: apiScripture.name || '',
-          verse_text: apiScripture.description || '',
-          imageUrl: isValidImageUrl(apiScripture.photo) ? apiScripture.photo : FALLBACK_IMAGE,
-          communityId: apiScripture.communityId?.toString() || '',
-          likes: apiScripture.likes || 0,
-          liked: apiScripture.liked || false,
-          shares: apiScripture.shares || 0,
+      const res = await fetchWithToken(`${BASE_URL}/scriptures/user/${selectedCommunityId}`);
+      if (res?.success && Array.isArray(res.data)) {
+        const data = res.data.map(s => ({
+          id: s.id.toString(),
+          verse_reference: s.name || '',
+          verse_text: s.description || '',
+          imageUrl: isValidImageUrl(s.photo) ? s.photo : FALLBACK_IMAGE,
+          likes: s.likes || 0,
+          liked: s.liked || false,
+          shares: s.shares || 0,
         }));
-        setScriptures(scriptureData);
-        const initialLikes = {};
-        const initialLikedStatus = {};
-        const initialShares = {};
-        scriptureData.forEach((scripture) => {
-          initialLikes[scripture.id] = scripture.likes;
-          initialLikedStatus[scripture.id] = scripture.liked;
-          initialShares[scripture.id] = scripture.shares;
+        setScriptures(data);
+        const likesObj = {}, likedObj = {}, sharesObj = {};
+        data.forEach(s => {
+          likesObj[s.id] = s.likes;
+          likedObj[s.id] = s.liked;
+          sharesObj[s.id] = s.shares;
         });
-        setLikes(initialLikes);
-        setLikedStatus(initialLikedStatus);
-        setShares(initialShares);
-        scriptureAnims.current = scriptureData.map(() => ({
+        setLikes(likesObj);
+        setLikedStatus(likedObj);
+        setShares(sharesObj);
+        scriptureAnims.current = data.map(() => ({
           fade: new Animated.Value(0),
           scale: new Animated.Value(0.8),
         }));
         setCurrentScriptureIndex(0);
       } else {
         setScriptures([]);
-        scriptureAnims.current = [];
       }
-    } catch (error) {
+    } catch {
       setScriptures([]);
-      scriptureAnims.current = [];
     } finally {
       setLoadingScripture(false);
     }
 
     try {
-      const sermonsUrl = `${BASE_URL}/sermons/user/${selectedCommunityId}`;
-      const sermonsRes = await fetchWithToken(sermonsUrl);
-      if (sermonsRes?.success && Array.isArray(sermonsRes.data)) {
-        const sermonData = sermonsRes.data.map((sermon) => ({
-          id: sermon.id.toString(),
-          title: sermon.name || '',
-          imageUrl: isValidImageUrl(sermon.photo) ? sermon.photo : FALLBACK_IMAGE,
+      const res = await fetchWithToken(`${BASE_URL}/sermons/user/${selectedCommunityId}`);
+      if (res?.success && Array.isArray(res.data)) {
+        const data = res.data.map(s => ({
+          id: s.id.toString(),
+          title: s.name || '',
+          imageUrl: isValidImageUrl(s.photo) ? s.photo : FALLBACK_IMAGE,
         }));
-        setSermons(sermonData);
-        sermonAnims.current = sermonData.map(() => ({
+        setSermons(data);
+        sermonAnims.current = data.map(() => ({
           fade: new Animated.Value(0),
           slide: new Animated.Value(30),
         }));
       } else {
         setSermons([]);
-        sermonAnims.current = [];
       }
-    } catch (error) {
+    } catch {
       setSermons([]);
-      sermonAnims.current = [];
     } finally {
       setLoadingSermons(false);
     }
@@ -1109,166 +1007,110 @@ const HomeScreen = () => {
     animateSections();
   };
 
-  // Debounced refresh handler
   const debounce = (func, delay) => {
-    let timeoutId;
+    let id;
     return (...args) => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => func(...args), delay);
+      clearTimeout(id);
+      id = setTimeout(() => func(...args), delay);
     };
   };
 
   const onRefresh = useCallback(
     debounce(async () => {
       setRefreshing(true);
-      setLoadingScripture(true);
-      setLoadingSermons(true);
-      setIsInitialLoading(true);
       try {
         await AsyncStorage.removeItem(getCacheKey('scriptures'));
         await AsyncStorage.removeItem(getCacheKey('sermons'));
         await fetchData(true);
-      } catch (error) {
       } finally {
         setRefreshing(false);
       }
     }, 500),
-    [language, selectedCommunityId]
+    [selectedCommunityId]
   );
 
-  // Animate sections
+  // FIXED: Animated.timing(fadeAnim, ...)
   const animateSections = () => {
     const animations = [];
 
-    scriptureAnims.current.forEach((anim) => {
+    scriptureAnims.current.forEach(anim => {
       animations.push(
         Animated.parallel([
-          Animated.timing(anim.fade, {
-            toValue: 1,
-            duration: 600,
-            useNativeDriver: true,
-          }),
-          Animated.timing(anim.scale, {
-            toValue: 1,
-            duration: 600,
-            useNativeDriver: true,
-          }),
+          Animated.timing(anim.fade, { toValue: 1, duration: 600, useNativeDriver: true }),
+          Animated.timing(anim.scale, { toValue: 1, duration: 600, useNativeDriver: true }),
         ])
       );
     });
 
-    sermonAnims.current.forEach((anim, index) => {
+    sermonAnims.current.forEach((anim, i) => {
       animations.push(
         Animated.sequence([
-          Animated.delay(index * 100),
+          Animated.delay(i * 100),
           Animated.parallel([
-            Animated.timing(anim.fade, {
-              toValue: 1,
-              duration: 400,
-              useNativeDriver: true,
-            }),
-            Animated.timing(anim.slide, {
-              toValue: 0,
-              duration: 400,
-              useNativeDriver: true,
-            }),
+            Animated.timing(anim.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+            Animated.timing(anim.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
           ]),
         ])
       );
     });
 
-    activityAnims.current.forEach((anim, index) => {
+    activityAnims.current.forEach((anim, i) => {
       animations.push(
         Animated.sequence([
-          Animated.delay(index * 300),
+          Animated.delay(i * 300),
           Animated.parallel([
-            Animated.timing(anim.fade, {
-              toValue: 1,
-              duration: 500,
-              useNativeDriver: true,
-            }),
-            Animated.timing(anim.slide, {
-              toValue: 0,
-              duration: 500,
-              useNativeDriver: true,
-            }),
+            Animated.timing(anim.fade, { toValue: 1, duration: 500, useNativeDriver: true }),
+            Animated.timing(anim.slide, { toValue: 0, duration: 500, useNativeDriver: true }),
           ]),
         ])
       );
     });
 
     Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 1000,
-        useNativeDriver: true,
-      }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
       ...animations,
     ]).start();
   };
 
-  // Get greeting based on time of day
   const getGreeting = async () => {
     try {
       const hour = new Date().getHours();
-      const firstNameRaw = (await AsyncStorage.getItem('FirstName')) || '';
-      const firstName = firstNameRaw.charAt(0).toUpperCase() + firstNameRaw.slice(1).toLowerCase();
+      const firstName = ((await AsyncStorage.getItem('FirstName')) || '').charAt(0).toUpperCase() +
+                       ((await AsyncStorage.getItem('FirstName')) || '').slice(1).toLowerCase();
 
-      let greetingText = '';
+      let text = '';
       if (language === 'sw') {
-        if (hour < 12) {
-          greetingText = `HABARI ZA ASUBUHI${firstName ? ', ' + firstName : ''}`;
-        } else if (hour < 18) {
-          greetingText = `HABARI ZA MCHANA${firstName ? ', ' + firstName : ''}`;
-        } else {
-          greetingText = `HABARI ZA JIONI${firstName ? ', ' + firstName : ''}`;
-        }
+        text = hour < 12 ? `HABARI ZA ASUBUHI${firstName ? ', ' + firstName : ''}` :
+               hour < 18 ? `HABARI ZA MCHANA${firstName ? ', ' + firstName : ''}` :
+               `HABARI ZA JIONI${firstName ? ', ' + firstName : ''}`;
       } else {
-        if (hour < 12) {
-          greetingText = `Good Morning${firstName ? ', ' + firstName : ''}!`;
-        } else if (hour < 17) {
-          greetingText = `Good Afternoon${firstName ? ', ' + firstName : ''}!`;
-        } else {
-          greetingText = `Good Evening${firstName ? ', ' + firstName : ''}!`;
-        }
+        text = hour < 12 ? `Good Morning${firstName ? ', ' + firstName : ''}!` :
+               hour < 17 ? `Good Afternoon${firstName ? ', ' + firstName : ''}!` :
+               `Good Evening${firstName ? ', ' + firstName : ''}!`;
       }
-      setGreeting(greetingText);
-    } catch (error) {
+      setGreeting(text);
+    } catch {
       setGreeting(language === 'sw' ? 'HABARI' : 'HELLO');
     }
   };
 
-  // Initialize component
   useEffect(() => {
-    const initialize = async () => {
-      try {
-        const userData = await AsyncStorage.getItem('userData');
-        if (userData) setUser(JSON.parse(userData));
-        await fetchJoinedCommunities();
-        await getGreeting();
-      } catch (error) {
-      }
+    const init = async () => {
+      const userData = await AsyncStorage.getItem('userData');
+      if (userData) setUser(JSON.parse(userData));
+      await fetchJoinedCommunities();
+      await getGreeting();
     };
-    initialize();
+    init();
 
     return () => {
-      scriptureAnims.current.forEach(anim => {
-        anim.fade.stopAnimation();
-        anim.scale.stopAnimation();
-      });
-      sermonAnims.current.forEach(anim => {
-        anim.fade.stopAnimation();
-        anim.slide.stopAnimation();
-      });
-      activityAnims.current.forEach(anim => {
-        anim.fade.stopAnimation();
-        anim.slide.stopAnimation();
-      });
+      scriptureAnims.current.forEach(a => { a.fade.stopAnimation(); a.scale.stopAnimation(); });
+      sermonAnims.current.forEach(a => { a.fade.stopAnimation(); a.slide.stopAnimation(); });
+      activityAnims.current.forEach(a => { a.fade.stopAnimation(); a.slide.stopAnimation(); });
       fadeAnim.stopAnimation();
     };
   }, []);
 
-  // Fetch data when community or language changes
   useEffect(() => {
     if (!loadingCommunities && selectedCommunityId) {
       fetchData(true);
@@ -1276,221 +1118,87 @@ const HomeScreen = () => {
     }
   }, [selectedCommunityId, language, loadingCommunities]);
 
-  // Handle community selection
-  const onSelectCommunity = async (communityId) => {
-    if (communityId !== selectedCommunityId) {
-      // Reset all relevant state
-      setSelectedCommunityId(communityId);
-      setScriptures([]);
-      setSermons([]);
-      setCurrentScriptureIndex(0);
-      setLikes({});
-      setLikedStatus({});
-      setShares({});
-      setShowMoreSermons(false);
-      
-      // Reset animations
-      scriptureAnims.current = [];
-      sermonAnims.current = [];
-      activityAnims.current = [
-        { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-        { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-      ];
-      fadeAnim.setValue(0);
-
-      // Clear cache for previous community
-      if (selectedCommunityId) {
-        await AsyncStorage.removeItem(getCacheKey('scriptures'));
-        await AsyncStorage.removeItem(getCacheKey('sermons'));
-      }
-
-      // Update stored community ID
-      await AsyncStorage.setItem('selectedCommunityId', communityId ? communityId.toString() : '');
-
-      // Show loading states
-      setLoadingScripture(true);
-      setLoadingSermons(true);
-      setIsInitialLoading(true);
-
-      // Scroll to top
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-
-      // Fetch new data
-      await fetchData(true);
+  const onSelectCommunity = async (id) => {
+    if (id === selectedCommunityId) return;
+    setSelectedCommunityId(id);
+    setScriptures([]); setSermons([]); setCurrentScriptureIndex(0);
+    setLikes({}); setLikedStatus({}); setShares({});
+    scriptureAnims.current = []; sermonAnims.current = [];
+    fadeAnim.setValue(0);
+    if (selectedCommunityId) {
+      await AsyncStorage.removeItem(getCacheKey('scriptures'));
+      await AsyncStorage.removeItem(getCacheKey('sermons'));
     }
+    await AsyncStorage.setItem('selectedCommunityId', id || '');
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    await fetchData(true);
   };
 
-  // Get selected community label
-  const getSelectedCommunityLabel = () => (
-    joinedCommunities.find(c => c.id === selectedCommunityId)?.name || 'Select community'
-  );
-
-  // Handle scripture navigation
   const handleNextScripture = useCallback(() => {
-    if (scriptures.length > 0) {
-      const nextIndex = currentScriptureIndex < scriptures.length - 1 ? currentScriptureIndex + 1 : 0;
-      setCurrentScriptureIndex(nextIndex);
-      Animated.parallel([
-        Animated.timing(scriptureAnims.current[nextIndex].fade, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(scriptureAnims.current[nextIndex].scale, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
+    if (!scriptures.length) return;
+    const next = currentScriptureIndex < scriptures.length - 1 ? currentScriptureIndex + 1 : 0;
+    setCurrentScriptureIndex(next);
+    Animated.parallel([
+      Animated.timing(scriptureAnims.current[next].fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+      Animated.timing(scriptureAnims.current[next].scale, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]).start();
   }, [scriptures.length, currentScriptureIndex]);
 
   const handlePreviousScripture = useCallback(() => {
-    if (scriptures.length > 0) {
-      const prevIndex = currentScriptureIndex > 0 ? currentScriptureIndex - 1 : scriptures.length - 1;
-      setCurrentScriptureIndex(prevIndex);
-      Animated.parallel([
-        Animated.timing(scriptureAnims.current[prevIndex].fade, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(scriptureAnims.current[prevIndex].scale, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
+    if (!scriptures.length) return;
+    const prev = currentScriptureIndex > 0 ? currentScriptureIndex - 1 : scriptures.length - 1;
+    setCurrentScriptureIndex(prev);
+    Animated.parallel([
+      Animated.timing(scriptureAnims.current[prev].fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+      Animated.timing(scriptureAnims.current[prev].scale, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]).start();
   }, [scriptures.length, currentScriptureIndex]);
 
-  // Handle like action
   const handleLike = async () => {
-    const currentScripture = scriptures[currentScriptureIndex];
-    if (!currentScripture?.id) return;
+    const s = scriptures[currentScriptureIndex];
+    if (!s?.id) return;
+    const wasLiked = likedStatus[s.id] || false;
+    const prevLikes = likes[s.id] || 0;
 
-    const isCurrentlyLiked = likedStatus[currentScripture.id] || false;
-    const previousLikes = likes[currentScripture.id] || 0;
-    const previousLikedStatus = isCurrentlyLiked;
-
-    setLikes((prev) => ({
-      ...prev,
-      [currentScripture.id]: isCurrentlyLiked ? previousLikes - 1 : previousLikes + 1,
-    }));
-    setLikedStatus((prev) => ({
-      ...prev,
-      [currentScripture.id]: !isCurrentlyLiked,
-    }));
-    setScriptures((prev) =>
-      prev.map((scripture) =>
-        scripture.id === currentScripture.id
-          ? {
-              ...scripture,
-              liked: !isCurrentlyLiked,
-              likes: isCurrentlyLiked ? previousLikes - 1 : previousLikes + 1,
-            }
-          : scripture
-      )
-    );
+    setLikes(p => ({ ...p, [s.id]: wasLiked ? prevLikes - 1 : prevLikes + 1 }));
+    setLikedStatus(p => ({ ...p, [s.id]: !wasLiked }));
+    setScriptures(p => p.map(item => item.id === s.id ? { ...item, liked: !wasLiked, likes: wasLiked ? prevLikes - 1 : prevLikes + 1 } : item));
 
     try {
-      const response = await fetchWithToken(`${BASE_URL}/likes/scripture/${currentScripture.id}`, {
-        method: 'POST',
-      });
-
-      if (!response?.success) {
-      }
-    } catch (error) {
-      setLikes((prev) => ({
-        ...prev,
-        [currentScripture.id]: previousLikes,
-      }));
-      setLikedStatus((prev) => ({
-        ...prev,
-        [currentScripture.id]: previousLikedStatus,
-      }));
-      setScriptures((prev) =>
-        prev.map((scripture) =>
-          scripture.id === currentScripture.id
-            ? { ...scripture, liked: previousLikedStatus, likes: previousLikes }
-            : scripture
-        )
-      );
+      await fetchWithToken(`${BASE_URL}/likes/scripture/${s.id}`, { method: 'POST' });
+    } catch {
+      setLikes(p => ({ ...p, [s.id]: prevLikes }));
+      setLikedStatus(p => ({ ...p, [s.id]: wasLiked }));
     }
   };
 
-  // Handle share action
   const handleShare = async () => {
+    const s = scriptures[currentScriptureIndex];
+    if (!s) return;
     try {
-      const currentScripture = scriptures[currentScriptureIndex];
-      if (!currentScripture) return;
-      const shareOptions = {
-        message: `${currentScripture.verse_text}\n\n${currentScripture.verse_reference}\nwww.sadaka.com`,
-      };
-      await Share.share(shareOptions);
-      setShares((prev) => ({
-        ...prev,
-        [currentScripture.id]: (prev[currentScripture.id] || 0) + 1,
-      }));
-      setScriptures((prev) =>
-        prev.map((scripture) =>
-          scripture.id === currentScripture.id
-            ? { ...scripture, shares: (scripture.shares || 0) + 1 }
-            : scripture
-        )
-      );
-
-      await fetchWithToken(`${BASE_URL}/shares/scripture/${currentScripture.id}`, {
-        method: 'POST',
-      });
-    } catch (error) {
-    }
+      await Share.share({ message: `${s.verse_text}\n\n${s.verse_reference}\nwww.sadaka.com` });
+      setShares(p => ({ ...p, [s.id]: (p[s.id] || 0) + 1 }));
+      setScriptures(p => p.map(item => item.id === s.id ? { ...item, shares: (item.shares || 0) + 1 } : item));
+      await fetchWithToken(`${BASE_URL}/shares/scripture/${s.id}`, { method: 'POST' });
+    } catch {}
   };
 
-  // Handle quick actions
-  const handleQuickAction = (route) => {
-    try {
-      router.push(route);
-    } catch (error) {
-    }
-  };
+  const handleQuickAction = (route) => router.push(route);
 
-  // Sermon Card Component
   const SermonCard = ({ sermon, index }) => {
-    const [imageError, setImageError] = useState(false);
-    const [imageLoading, setImageLoading] = useState(true);
-
+    const [error, setError] = useState(false);
+    const [loading, setLoading] = useState(true);
     return (
-      <Animated.View
-        style={{
-          opacity: sermonAnims.current[index]?.fade || 0,
-          transform: [{ translateY: sermonAnims.current[index]?.slide || 30 }],
-        }}
-      >
-        <TouchableOpacity
-          style={[styles.sermonItem, { marginRight: 12 }]}
-          activeOpacity={0.8}
-          onPress={() =>
-            router.push({
-              pathname: '/sermon',
-              params: { id: sermon.id },
-            })
-          }
-        >
+      <Animated.View style={{ opacity: sermonAnims.current[index]?.fade || 0, transform: [{ translateY: sermonAnims.current[index]?.slide || 30 }] }}>
+        <TouchableOpacity style={[styles.sermonItem, { marginRight: 12 }]} onPress={() => router.push({ pathname: '/sermon', params: { id: sermon.id } })}>
           <View style={styles.sermonImageContainer}>
-            {imageLoading && (
-              <SkeletonPulse style={[styles.sermonImage, { position: 'absolute' }]} />
-            )}
+            {loading && <SkeletonPulse style={[styles.sermonImage, { position: 'absolute' }]} />}
             <Image
-              source={{ uri: imageError ? FALLBACK_IMAGE : sermon.imageUrl }}
+              source={{ uri: error ? FALLBACK_IMAGE : sermon.imageUrl }}
               style={styles.sermonImage}
-              resizeMode="cover"
-              onLoadStart={() => setImageLoading(true)}
-              onLoadEnd={() => setImageLoading(false)}
-              onError={() => {
-                setImageError(true);
-                setImageLoading(false);
-              }}
+              onLoadStart={() => setLoading(true)}
+              onLoadEnd={() => setLoading(false)}
+              onError={() => { setError(true); setLoading(false); }}
             />
             <View style={styles.sermonImageOverlay}>
               <Text style={styles.sermonTitle}>{sermon.title}</Text>
@@ -1501,31 +1209,13 @@ const HomeScreen = () => {
     );
   };
 
-  // Church Activity Card Component
-  const ChurchActivityCard = ({ title, subtitle, route, index, hasImage = false }) => (
-    <Animated.View
-      style={{
-        opacity: activityAnims.current[index]?.fade || 0,
-        transform: [{ translateY: activityAnims.current[index]?.slide || 30 }],
-      }}
-    >
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() => handleQuickAction(route)}
-      >
-        {hasImage && (
-          <Image
-            source={{ uri: FALLBACK_IMAGE }}
-            style={styles.eventImage}
-          />
-        )}
+  const ChurchActivityCard = ({ title, subtitle, route, index }) => (
+    <Animated.View style={{ opacity: activityAnims.current[index]?.fade || 0, transform: [{ translateY: activityAnims.current[index]?.slide || 30 }] }}>
+      <TouchableOpacity style={styles.card} onPress={() => handleQuickAction(route)}>
         <View style={{ flex: 1 }}>
           <Text style={styles.eventTitle}>{title}</Text>
           <Text style={styles.eventSub}>{subtitle}</Text>
-          <TouchableOpacity
-            style={styles.calendarBtn}
-            onPress={() => handleQuickAction('bible-quize/screens/WelcomeScreen')}
-          >
+          <TouchableOpacity style={styles.calendarBtn} onPress={() => handleQuickAction('bible-quize/screens/WelcomeScreen')}>
             <Text style={styles.calendarText}>Take Quiz</Text>
           </TouchableOpacity>
         </View>
@@ -1534,113 +1224,51 @@ const HomeScreen = () => {
     </Animated.View>
   );
 
-  // Render logic
   const displayedSermons = showMoreSermons ? sermons : sermons.slice(0, 3);
   const topics = [
-    {
-      text: language === 'sw' ? 'Tuma Pesa' : 'Uplifting',
-      icon: language === 'sw' ? 'cash' : 'human-handsup',
-      route: 'sermonDescription',
-    },
-    {
-      text: language === 'sw' ? 'Tuma Pesa' : 'Blessings',
-      icon: language === 'sw' ? 'cash' : 'hands-pray',
-      route: 'sermonDescription',
-    },
-    {
-      text: language === 'sw' ? 'Tuma Pesa' : 'Sacrifice',
-      icon: language === 'sw' ? 'cash' : 'cross',
-      route: 'sermonDescription',
-    },
-    {
-      text: language === 'sw' ? 'Tuma Pesa' : 'Healing',
-      icon: language === 'sw' ? 'cash' : 'heart-plus',
-      route: 'sermonDescription',
-    },
-    {
-      text: language === 'sw' ? 'Tuma Pesa' : 'Celebration',
-      icon: language === 'sw' ? 'cash' : 'party-popper',
-      route: 'sermonDescription',
-    },
+    { text: language === 'sw' ? 'Tuma Pesa' : 'Uplifting', icon: 'human-handsup', route: 'sermonDescription' },
+    { text: language === 'sw' ? 'Tuma Pesa' : 'Blessings', icon: 'hands-pray', route: 'sermonDescription' },
+    { text: language === 'sw' ? 'Tuma Pesa' : 'Sacrifice', icon: 'cross', route: 'sermonDescription' },
+    { text: language === 'sw' ? 'Tuma Pesa' : 'Healing', icon: 'heart-plus', route: 'sermonDescription' },
+    { text: language === 'sw' ? 'Tuma Pesa' : 'Celebration', icon: 'party-popper', route: 'sermonDescription' },
   ];
 
-  // Show skeleton if loading communities, initial loading, or refreshing
-  if (isInitialLoading || loadingCommunities || refreshing) {
-    return <FullPageSkeleton />;
-  }
+  if (isInitialLoading || loadingCommunities || refreshing) return <FullPageSkeleton />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
-      <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      <View style={{ flex: 1 }}>
         <Animated.View style={{ opacity: fadeAnim }}>
           <ScrollView
+            ref={scrollRef}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={[styles.scrollContent, { paddingBottom: Platform.OS === 'android' ? 80 : 20 }]}
-            ref={scrollRef}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[GOLD]}
-                tintColor={GOLD}
-                title="Refreshing..."
-                titleColor={GOLD}
-              />
-            }
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GOLD]} tintColor={GOLD} />}
           >
-            <View style={[styles.section, { paddingTop: 12 }]}>
-              <CustomDropdown
-                options={joinedCommunities.map(c => ({ label: c.name, value: c.id }))}
-                selectedValue={getSelectedCommunityLabel()}
-                onSelect={onSelectCommunity}
-                placeholder="Select community"
-                disabled={loadingCommunities}
-              />
-            </View>
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{labels[language].scripture}</Text>
-              {loadingScripture ? (
-                <ScriptureSkeleton />
-              ) : scriptures.length > 0 ? (
+              {loadingScripture ? <ScriptureSkeleton /> : scriptures.length > 0 ? (
                 <View style={styles.scriptureContainer}>
                   <View style={styles.smallImageContainer}>
                     <FlatList
                       data={scriptures}
-                      keyExtractor={(item, index) => index.toString()}
                       horizontal
                       pagingEnabled
                       showsHorizontalScrollIndicator={false}
-                      onMomentumScrollEnd={(event) => {
-                        const index = Math.round(event.nativeEvent.contentOffset.x / 60);
-                        if (index >= 0 && index < scriptures.length) {
-                          setCurrentScriptureIndex(index);
+                      onMomentumScrollEnd={e => {
+                        const i = Math.round(e.nativeEvent.contentOffset.x / 60);
+                        if (i >= 0 && i < scriptures.length) {
+                          setCurrentScriptureIndex(i);
                           Animated.parallel([
-                            Animated.timing(scriptureAnims.current[index].fade, {
-                              toValue: 1,
-                              duration: 400,
-                              useNativeDriver: true,
-                            }),
-                            Animated.timing(scriptureAnims.current[index].scale, {
-                              toValue: 1,
-                              duration: 400,
-                              useNativeDriver: true,
-                            }),
+                            Animated.timing(scriptureAnims.current[i].fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+                            Animated.timing(scriptureAnims.current[i].scale, { toValue: 1, duration: 400, useNativeDriver: true }),
                           ]).start();
                         }
                       }}
                       renderItem={({ item, index }) => (
-                        <Animated.View
-                          style={{
-                            opacity: scriptureAnims.current[index]?.fade || 0,
-                            transform: [{ scale: scriptureAnims.current[index]?.scale || 0.8 }],
-                          }}
-                        >
+                        <Animated.View style={{ opacity: scriptureAnims.current[index]?.fade || 0, transform: [{ scale: scriptureAnims.current[index]?.scale || 0.8 }] }}>
                           <View style={styles.smallImageItem}>
-                            <Image
-                              source={{ uri: item.imageUrl || FALLBACK_IMAGE }}
-                              style={styles.smallImage}
-                              resizeMode="cover"
-                            />
+                            <Image source={{ uri: item.imageUrl }} style={styles.smallImage} />
                             <View style={styles.smallImageOverlay}>
                               <Text style={styles.smallVerseText}>{item.verse_reference.toUpperCase()}</Text>
                             </View>
@@ -1649,21 +1277,9 @@ const HomeScreen = () => {
                       )}
                     />
                   </View>
-
-                  <Animated.View
-                    style={{
-                      flex: 1,
-                      opacity: scriptureAnims.current[currentScriptureIndex]?.fade || 0,
-                      transform: [{ scale: scriptureAnims.current[currentScriptureIndex]?.scale || 0.8 }],
-                    }}
-                  >
+                  <Animated.View style={{ flex: 1, opacity: scriptureAnims.current[currentScriptureIndex]?.fade || 0, transform: [{ scale: scriptureAnims.current[currentScriptureIndex]?.scale || 0.8 }] }}>
                     <View style={styles.wordCard}>
-                      <Image
-                        source={{ uri: scriptures[currentScriptureIndex]?.imageUrl || FALLBACK_IMAGE }}
-                        style={styles.wordImage}
-                        resizeMode="cover"
-                        onError={(e) => console.log('Scripture image error:', e.nativeEvent.error)}
-                      />
+                      <Image source={{ uri: scriptures[currentScriptureIndex]?.imageUrl || FALLBACK_IMAGE }} style={styles.wordImage} />
                       <View style={styles.wordOverlay} />
                       <View style={styles.wordContent}>
                         <Text style={styles.verseText}>{scriptures[currentScriptureIndex]?.verse_text}</Text>
@@ -1672,34 +1288,22 @@ const HomeScreen = () => {
                       <View style={styles.actionButtons}>
                         {scriptures.length > 1 && (
                           <>
-                            <TouchableOpacity onPress={handlePreviousScripture} style={styles.navButton}>
-                              <Ionicons name="chevron-back-outline" size={24} color="#fff" />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={handleNextScripture} style={styles.navButton}>
-                              <Ionicons name="chevron-forward-outline" size={24} color="#fff" />
-                            </TouchableOpacity>
+                            <TouchableOpacity onPress={handlePreviousScripture} style={styles.navButton}><Ionicons name="chevron-back-outline" size={24} color="#fff" /></TouchableOpacity>
+                            <TouchableOpacity onPress={handleNextScripture} style={styles.navButton}><Ionicons name="chevron-forward-outline" size={24} color="#fff" /></TouchableOpacity>
                           </>
                         )}
                         <View style={styles.socialButtons}>
                           <View style={styles.socialButtonContainer}>
                             <TouchableOpacity onPress={handleLike} style={styles.socialButton}>
-                              <Ionicons
-                                name={likedStatus[scriptures[currentScriptureIndex]?.id] ? 'heart' : 'heart-outline'}
-                                size={24}
-                                color={likedStatus[scriptures[currentScriptureIndex]?.id] ? '#E18731' : '#fff'}
-                              />
+                              <Ionicons name={likedStatus[scriptures[currentScriptureIndex]?.id] ? 'heart' : 'heart-outline'} size={24} color={likedStatus[scriptures[currentScriptureIndex]?.id] ? GOLD : '#fff'} />
                             </TouchableOpacity>
-                            <Text style={styles.likeCount}>
-                              {likes[scriptures[currentScriptureIndex]?.id] || 0}
-                            </Text>
+                            <Text style={styles.likeCount}>{likes[scriptures[currentScriptureIndex]?.id] || 0}</Text>
                           </View>
                           <View style={styles.socialButtonContainer}>
                             <TouchableOpacity onPress={handleShare} style={styles.socialButton}>
-                              <Ionicons name="share-outline" size={24} color="#E18731" />
+                              <Ionicons name="share-outline" size={24} color={GOLD} />
                             </TouchableOpacity>
-                            <Text style={styles.likeCount}>
-                              {shares[scriptures[currentScriptureIndex]?.id] || 0}
-                            </Text>
+                            <Text style={styles.likeCount}>{shares[scriptures[currentScriptureIndex]?.id] || 0}</Text>
                           </View>
                         </View>
                       </View>
@@ -1707,15 +1311,7 @@ const HomeScreen = () => {
                   </Animated.View>
                 </View>
               ) : (
-                <View style={styles.emptyContainer}>
-                  <Ionicons
-                    name="book-outline"
-                    size={30}
-                    color="#FF8C00"
-                  />
-                  <Text style={styles.emptyText}>{labels[language].noScripture}</Text>
-                  <Text style={styles.emptySubText}>{labels[language].noScriptureSub}</Text>
-                </View>
+                <EmptyState icon="book-outline" title={labels[language].noScripture} subtitle={labels[language].noScriptureSub} />
               )}
             </View>
 
@@ -1725,38 +1321,25 @@ const HomeScreen = () => {
                 data={topics}
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                keyExtractor={(item, index) => index.toString()}
+                contentContainerStyle={styles.topicsContainer}
                 renderItem={({ item }) => (
-                  <TouchableOpacity
-                    style={styles.quickActionButton}
-                    onPress={() => handleQuickAction(item.route)}
-                  >
-                    {item.icon.startsWith('cash') ? (
-                      <Ionicons name={item.icon} size={24} color="#D9D9D9" />
-                    ) : (
-                      <MaterialCommunityIcons name={item.icon} size={24} color="#D9D9D9" />
-                    )}
+                  <TouchableOpacity style={styles.quickActionButton} onPress={() => handleQuickAction(item.route)}>
+                    <MaterialCommunityIcons name={item.icon} size={24} color="#D9D9D9" />
                     <Text style={styles.quickActionText}>{item.text}</Text>
                   </TouchableOpacity>
                 )}
-                contentContainerStyle={styles.topicsContainer}
               />
             </View>
 
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{labels[language].sermons}</Text>
-              {loadingSermons ? (
-                <SermonsSkeleton />
-              ) : sermons.length > 0 ? (
+              {loadingSermons ? <SermonsSkeleton /> : sermons.length > 0 ? (
                 <View style={{ paddingHorizontal: 16, marginTop: 4 }}>
                   <FlatList
                     data={displayedSermons}
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    keyExtractor={(item) => item.id.toString()}
-                    renderItem={({ item, index }) => (
-                      <SermonCard sermon={item} index={index} />
-                    )}
+                    renderItem={({ item, index }) => <SermonCard sermon={item} index={index} />}
                   />
                   {sermons.length > 3 && !showMoreSermons && (
                     <TouchableOpacity onPress={() => setShowMoreSermons(true)} style={styles.viewMoreButton}>
@@ -1765,28 +1348,14 @@ const HomeScreen = () => {
                   )}
                 </View>
               ) : (
-                <View style={styles.emptyContainer}>
-                  <Ionicons
-                    name="mic-outline"
-                    size={30}
-                    color="#FF8C00"
-                  />
-                  <Text style={styles.emptyText}>{labels[language].noSermons}</Text>
-                  <Text style={styles.emptySubText}>{labels[language].noSermonsSub}</Text>
-                </View>
+                <EmptyState icon="mic-outline" title={labels[language].noSermons} subtitle={labels[language].noSermonsSub} />
               )}
             </View>
 
             <View style={[styles.section, { paddingBottom: 20 }]}>
               <Text style={styles.sectionTitle}>{labels[language].churchActivity}</Text>
               <View style={{ paddingHorizontal: 16, marginTop: 4 }}>
-                <ChurchActivityCard
-                  title="Bible Quiz of the day"
-                  subtitle="Who built the ark?"
-                  route="/events/bible-study"
-                  index={1}
-                  hasImage={false}
-                />
+                <ChurchActivityCard title="Bible Quiz of the day" subtitle="Who built the ark?" route="/events/bible-study" index={1} />
               </View>
             </View>
           </ScrollView>
@@ -1796,335 +1365,48 @@ const HomeScreen = () => {
   );
 };
 
-// Styles
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  scrollContent: {
-    backgroundColor: '#fff',
-    minHeight: height + 100,
-    paddingTop: 0,
-  },
-  section: {
-    marginBottom: 12,
-    backgroundColor: '#fff',
-  },
-  sectionTitle: {
-    fontSize: 15,
-    color: '#222',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    fontFamily: 'GothamBold',
-  },
-  scriptureContainer: {
-    flexDirection: 'row',
-    marginHorizontal: 10,
-    alignItems: 'center',
-    paddingVertical: 6,
-  },
-  smallImageContainer: {
-    width: 60,
-    height: 260,
-    borderRadius: 10,
-    overflow: 'hidden',
-    marginRight: 8,
-  },
-  smallImageItem: {
-    width: 60,
-    height: 260,
-    position: 'relative',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  smallImage: {
-    width: '100%',
-    height: '100%',
-    position: 'absolute',
-  },
-  smallImageOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  smallVerseText: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: [{ translateX: -100 }, { translateY: -25 }, { rotate: '-90deg' }],
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '900',
-    textAlign: 'center',
-    width: 230,
-    height: 50,
-    includeFontPadding: false,
-    textTransform: 'uppercase',
-    fontFamily: 'GothamBold',
-  },
-  wordCard: {
-    flex: 1,
-    height: 260,
-    overflow: 'hidden',
-    backgroundColor: '#fff',
-    position: 'relative',
-  },
-  wordImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 10,
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-  wordOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  wordContent: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 8,
-    position: 'relative',
-  },
-  verseText: {
-    color: '#fff',
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    fontFamily: 'GothamMedium',
-    fontWeight: '500',
-  },
-  verseReference: {
-    color: '#fff',
-    fontSize: 12,
-    marginTop: 6,
-    textAlign: 'center',
-    fontFamily: 'GothamBold',
-  },
-  sermonItem: {
-    width: width * 0.3,
-  },
-  sermonImageContainer: {
-    width: 110,
-    height: 80,
-    borderRadius: 12,
-    marginRight: 16,
-    overflow: 'hidden',
-  },
-  sermonImage: {
-    width: '100%',
-    height: '100%',
-    position: 'absolute',
-  },
-  sermonImageOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
-    alignItems: 'flex-start',
-    padding: 6,
-  },
-  sermonTitle: {
-    color: '#fff',
-    fontSize: 11,
-    fontWeight: '500',
-    textAlign: 'center',
-    justifyContent: 'center',
-    alignItems: 'center',
-    fontFamily: 'GothamBold',
-  },
-  sermonItemSkeleton: {
-    width: width * 0.3,
-    height: 80,
-    borderRadius: 12,
-  },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: '#f5f5f5',
-    borderRadius: 10,
-    marginBottom: 10,
-    padding: 8,
-    elevation: 2,
-    alignItems: 'center',
-  },
-  eventImage: {
-    width: 130,
-    height: 80,
-    borderRadius: 10,
-    marginRight: 8,
-  },
-  eventTitle: {
-    fontWeight: 'bold',
-    fontSize: 14,
-    fontFamily: 'GothamMedium',
-  },
-  eventSub: {
-    fontSize: 12,
-    color: '#555',
-    fontFamily: 'GothamRegular',
-  },
-  calendarBtn: {
-    marginTop: 5,
-    backgroundColor: '#FF9F0D',
-    borderRadius: 5,
-    padding: 5,
-    alignSelf: 'flex-start',
-  },
-  calendarText: {
-    color: '#fff',
-    fontSize: 12,
-    fontFamily: 'GothamRegular',
-  },
-  actionButtons: {
-    position: 'absolute',
-    bottom: 8,
-    left: 8,
-    right: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  navButton: {
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: 20,
-    padding: 4,
-  },
-  socialButtons: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    flex: 1,
-    alignItems: 'center',
-  },
-  socialButtonContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 4,
-  },
-  socialButton: {
-    padding: 4,
-  },
-  likeCount: {
-    color: '#fff',
-    fontSize: 11,
-    marginLeft: 4,
-    fontFamily: 'GothamRegular',
-  },
-  topicsContainer: {
-    paddingHorizontal: 10,
-    marginTop: 4,
-  },
-  quickActionButton: {
-    width: 100,
-    backgroundColor: '#FDF4E7',
-    borderWidth: 1,
-    borderColor: '#FDF4E7',
-    borderRadius: 8,
-    padding: 6,
-    alignItems: 'center',
-    marginRight: 8,
-  },
-  quickActionText: {
-    fontSize: 12,
-    color: '#222',
-    textAlign: 'center',
-    fontFamily: 'GothamRegular',
-    marginTop: 4,
-  },
-  viewMoreButton: {
-    alignItems: 'center',
-    paddingVertical: 6,
-  },
-  viewMoreText: {
-    color: GOLD,
-    fontSize: 13,
-    fontFamily: 'GothamBold',
-  },
-  dropdownContainer: {
-    position: 'relative',
-    marginBottom: 12,
-    marginHorizontal: 10,
-    zIndex: 1000,
-  },
-  customDropdown: {
-    borderWidth: 1,
-    borderColor: '#FF8C00',
-    borderRadius: 6,
-    backgroundColor: '#fff',
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-  },
-  disabledDropdown: {
-    opacity: 0.5,
-  },
-  dropdownText: {
-    fontSize: 14,
-    color: '#333',
-    flex: 1,
-    fontFamily: 'GothamBold',
-  },
-  placeholderText: {
-    color: '#999',
-    fontFamily: 'GothamLight',
-  },
-  dropdownMenu: {
-    borderWidth: 1,
-    borderColor: '#FF8C00',
-    borderRadius: 6,
-    backgroundColor: '#fff',
-    position: 'absolute',
-    top: 42,
-    left: 0,
-    right: 0,
-    zIndex: 2000,
-    minHeight: 40,
-    maxHeight: 180,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  dropdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-  },
-  dropdownItemText: {
-    fontSize: 14,
-    color: '#333',
-    fontFamily: 'GothamRegular',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 20,
-    paddingHorizontal: 30,
-  },
-  emptyText: {
-    marginTop: 12,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#FF8C00',
-    fontFamily: 'GothamBold',
-  },
-  emptySubText: {
-    marginTop: 6,
-    fontSize: 10,
-    color: '#555',
-    textAlign: 'center',
-    fontFamily: 'GothamRegular',
-  },
+  container: { flex: 1, backgroundColor: '#fff' },
+  scrollContent: { backgroundColor: '#fff', minHeight: height + 100, paddingTop: Platform.OS === 'android' ? 40 : 2 },
+  section: { marginBottom: 12, backgroundColor: '#fff' },
+  sectionTitle: { fontSize: 15, color: '#222', paddingHorizontal: 10, paddingVertical: 6, fontFamily: 'GothamBold' },
+  scriptureContainer: { flexDirection: 'row', marginHorizontal: 10, alignItems: 'center', paddingVertical: 6 },
+  smallImageContainer: { width: 60, height: 260, borderRadius: 10, overflow: 'hidden', marginRight: 8 },
+  smallImageItem: { width: 60, height: 260, position: 'relative' },
+  smallImage: { width: '100%', height: '100%', position: 'absolute' },
+  smallImageOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  smallVerseText: { position: 'absolute', top: '50%', left: '50%', transform: [{ translateX: -100 }, { translateY: -25 }, { rotate: '-90deg' }], color: '#fff', fontSize: 18, fontWeight: '900', width: 230, height: 50, fontFamily: 'GothamBold', textTransform: 'uppercase' },
+  wordCard: { flex: 1, height: 260, overflow: 'hidden', backgroundColor: '#fff', position: 'relative' },
+  wordImage: { width: '100%', height: '100%', borderRadius: 10, position: 'absolute' },
+  wordOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 10 },
+  wordContent: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 8 },
+  verseText: { color: '#fff', fontSize: 14, lineHeight: 20, textAlign: 'center', fontFamily: 'GothamMedium' },
+  verseReference: { color: '#fff', fontSize: 12, marginTop: 6, textAlign: 'center', fontFamily: 'GothamBold' },
+  sermonItem: { width: width * 0.3 },
+  sermonImageContainer: { width: 110, height: 80, borderRadius: 12, marginRight: 16, overflow: 'hidden' },
+  sermonImage: { width: '100%', height: '100%', position: 'absolute' },
+  sermonImageOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end', padding: 6 },
+  sermonTitle: { color: '#fff', fontSize: 11, fontFamily: 'GothamBold' },
+  sermonItemSkeleton: { width: width * 0.3, height: 80, borderRadius: 12 },
+  card: { flexDirection: 'row', backgroundColor: '#f5f5f5', borderRadius: 10, marginBottom: 10, padding: 8, elevation: 2, alignItems: 'center' },
+  eventTitle: { fontWeight: 'bold', fontSize: 14, fontFamily: 'GothamMedium' },
+  eventSub: { fontSize: 12, color: '#555', fontFamily: 'GothamRegular' },
+  calendarBtn: { marginTop: 5, backgroundColor: '#FF9F0D', borderRadius: 5, padding: 5, alignSelf: 'flex-start' },
+  calendarText: { color: '#fff', fontSize: 12, fontFamily: 'GothamRegular' },
+  actionButtons: { position: 'absolute', bottom: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  navButton: { backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, padding: 4 },
+  socialButtons: { flexDirection: 'row', flex: 1, justifyContent: 'center', alignItems: 'center' },
+  socialButtonContainer: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 4 },
+  socialButton: { padding: 4 },
+  likeCount: { color: '#fff', fontSize: 11, marginLeft: 4, fontFamily: 'GothamRegular' },
+  topicsContainer: { paddingHorizontal: 10, marginTop: 4 },
+  quickActionButton: { width: 100, backgroundColor: '#FDF4E7', borderRadius: 8, padding: 6, alignItems: 'center', marginRight: 8 },
+  quickActionText: { fontSize: 12, color: '#222', textAlign: 'center', fontFamily: 'GothamRegular', marginTop: 4 },
+  viewMoreButton: { alignItems: 'center', paddingVertical: 6 },
+  viewMoreText: { color: GOLD, fontSize: 13, fontFamily: 'GothamBold' },
+  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 30, paddingHorizontal: 30 },
+  emptyTitle: { marginTop: 12, fontSize: 15, fontWeight: '600', color: GOLD, fontFamily: 'GothamBold' },
+  emptySubtitle: { marginTop: 6, fontSize: 12, color: '#555', textAlign: 'center', fontFamily: 'GothamRegular' },
 });
 
 export default HomeScreen;

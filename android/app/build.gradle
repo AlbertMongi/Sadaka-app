@@ -93,7 +93,7 @@ android {
         // applicationId 'com.evmak.sadakaplus'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-         versionCode 19   // increment this for every update
+         versionCode 21   // increment this for every update
         versionName "1.3"
     }
     signingConfigs {

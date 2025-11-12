@@ -1,15 +1,24 @@
-import { FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons';
+import React from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+  StyleSheet,
+  SafeAreaView,
+  Platform,
+  Dimensions,
+} from 'react-native';
+import { Ionicons, FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 
-const GOLD = '#FFA500';
+const { height } = Dimensions.get('window');
+const ORANGE = '#FF8C00';
 
-const ChooseRoleScreen = () => {
-  const navigation = useNavigation();
+export default function ChooseRoleScreen() {
+  const router = useRouter();
 
-  // Save role in AsyncStorage
   const saveRole = async (role) => {
     try {
       await AsyncStorage.setItem('userRole', role);
@@ -21,120 +30,173 @@ const ChooseRoleScreen = () => {
 
   const handlePersonPress = async () => {
     await saveRole('ROLE_USER');
-    navigation.navigate('register');
+    router.push('/register');
   };
 
   const handleChurchPress = async () => {
     await saveRole('ROLE_COMMUNITY_ADMIN');
-    navigation.navigate('ChurchRegister');
+    router.push('/ChurchRegister');
   };
 
   return (
-    <View style={styles.container}>
-      {/* Logo at the top of the screen */}
-      <Image
-        source={require('../assets/images/Sadaka App Logo.png')} 
-        style={styles.logo}
-        resizeMode="contain"
-      />
-
-      {/* Back Arrow */}
-      <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-       <Ionicons name="chevron-back" size={24} color="#000" />
-      </TouchableOpacity>
-
-      <View style={styles.box}>
+    <SafeAreaView style={styles.safeArea}>
+      {/* Top Bar */}
+      <View style={styles.topBar}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+          accessibilityLabel="Go back"
+        >
+          <Ionicons name="chevron-back" size={24} color="#000" />
+        </TouchableOpacity>
         <Text style={styles.title}>Choose Your Role</Text>
-
-        {/* User Role */}
-        <TouchableOpacity style={styles.roleContainer} onPress={handlePersonPress}>
-          <View style={styles.circle}>
-            <FontAwesome name="user-plus" size={30} color="#FFF" />
-          </View>
-          <Text style={styles.roleText}>User</Text>
-        </TouchableOpacity>
-
-        {/* Church Role */}
-        <TouchableOpacity style={styles.roleContainer} onPress={handleChurchPress}>
-          <View style={styles.circle}>
-            <MaterialCommunityIcons name="church-outline" size={35} color="#FFF" />
-          </View>
-          <Text style={styles.roleText}>Church</Text>
-        </TouchableOpacity>
+        <View style={{ width: 36 }} />
       </View>
-    </View>
+
+      {/* Logo */}
+      <View style={styles.logoContainer}>
+        <Image
+          source={require('../assets/images/Sadaka App Logo.png')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+      </View>
+
+      {/* Role Selection Card */}
+      <View style={styles.card}>
+        <View style={styles.cardContent}>
+          <Text style={styles.cardTitle}>Who are you?</Text>
+          <Text style={styles.cardSubtitle}>
+            Select your role to continue registration
+          </Text>
+
+          {/* User Role */}
+          <TouchableOpacity style={styles.roleButton} onPress={handlePersonPress}>
+            <View style={styles.iconCircle}>
+              <FontAwesome name="user-plus" size={32} color="#FFF" />
+            </View>
+            <Text style={styles.roleLabel}>User</Text>
+            <Text style={styles.roleDesc}>Individual member</Text>
+          </TouchableOpacity>
+
+          {/* Church Role */}
+          <TouchableOpacity style={styles.roleButton} onPress={handleChurchPress}>
+            <View style={styles.iconCircle}>
+              <MaterialCommunityIcons name="church-outline" size={36} color="#FFF" />
+            </View>
+            <Text style={styles.roleLabel}>Church</Text>
+            <Text style={styles.roleDesc}>Community admin</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: '#FFF',
-    alignItems: 'center',
-    paddingTop: 10,
+    backgroundColor: '#fff',
   },
-  logo: {
-    width: 120,   // reduced size
-    height: 120,  // reduced size
-    marginTop: 10,
-    marginBottom: 10,
+  topBar: {
+    height: Platform.OS === 'android' ? 99 : 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: Platform.OS === 'android' ? 20 : -5,
+    backgroundColor: '#fff',
+    // borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
   backButton: {
-    position: 'absolute',
-    top: 20,
-    left: 15,
-    zIndex: 10,
-    padding: 8,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-  },
-  box: {
-    width: 320,
-    padding: 25,
-    borderWidth: 1.5,
-    borderColor: GOLD,
-    borderRadius: 25,
+    width: 36,
+    height: 36,
     alignItems: 'center',
-    backgroundColor: '#FFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    justifyContent: 'center',
+
   },
   title: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: '700',
     color: '#000',
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
+  },
+  logoContainer: {
+    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  logo: {
+    width: 110,
+    height: 110,
+  },
+  card: {
+    marginHorizontal: 16,
+    marginTop: 20,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: ORANGE,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  cardContent: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  cardTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#000',
+    marginBottom: 8,
     fontFamily: 'GothamBold',
     textAlign: 'center',
-    marginBottom: 15,
   },
-  roleContainer: {
+  cardSubtitle: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 32,
+    lineHeight: 20,
+    textAlign: 'center',
+    fontFamily: 'GothamMedium',
+  },
+  roleButton: {
+    width: '100%',
     alignItems: 'center',
-    marginVertical: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    marginBottom: 16,
   },
-  circle: {
-    width: 75,
-    height: 75,
-    borderRadius: 40,
-    backgroundColor: GOLD,
+  iconCircle: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: ORANGE,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 5,
+    marginBottom: 12,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 2,
+    shadowRadius: 3,
+    elevation: 3,
   },
-  roleText: {
+  roleLabel: {
+    fontSize: 18,
+    fontWeight: '700',
     color: '#000',
-    fontSize: 20,
     fontFamily: 'GothamBold',
-    fontWeight: '600',
-    textAlign: 'center',
+    marginBottom: 4,
+  },
+  roleDesc: {
+    fontSize: 13,
+    color: '#888',
+    fontFamily: 'GothamMedium',
   },
 });
-
-export default ChooseRoleScreen;

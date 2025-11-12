@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
   Image,
   SafeAreaView,
@@ -14,14 +13,80 @@ import {
   TouchableOpacity,
   View,
   ScrollView,
+  Modal,
+  Animated,
+  Easing,
 } from 'react-native';
 import { BASE_URL } from './apiConfig';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const ORANGE = '#FF6B00';
+const GOLD = '#FF9F0D';
 const FALLBACK_IMAGE =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
 const IMAGE_HORIZONTAL_PADDING = 16;
+
+// ──────────────────────────────────────────────────────────────
+// BOTTOM SHEET SUCCESS MODAL
+// ──────────────────────────────────────────────────────────────
+const SuccessBottomSheet = ({ visible, message, onClose }) => {
+  const translateY = useRef(new Animated.Value(300)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 400,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+
+      const timer = setTimeout(() => {
+        closeSheet();
+      }, 2000);
+      return () => clearTimeout(timer);
+    } else {
+      translateY.setValue(300);
+    }
+  }, [visible]);
+
+  const closeSheet = () => {
+    Animated.timing(translateY, {
+      toValue: 300,
+      duration: 300,
+      useNativeDriver: true,
+    }).start(() => {
+      onClose();
+    });
+  };
+
+  return (
+    <Modal transparent visible={visible} animationType="none" onRequestClose={closeSheet}>
+      <TouchableOpacity
+        style={styles.modalOverlay}
+        activeOpacity={1}
+        onPress={closeSheet}
+      >
+        <Animated.View
+          style={[
+            styles.bottomSheet,
+            {
+              transform: [{ translateY }],
+            },
+          ]}
+        >
+          <View style={styles.sheetContent}>
+            <View style={styles.successIconContainer}>
+              <Ionicons name="checkmark-circle" size={48} color={GOLD} />
+            </View>
+            <Text style={styles.sheetTitle}>Success!</Text>
+            <Text style={styles.sheetMessage}>{message}</Text>
+          </View>
+        </Animated.View>
+      </TouchableOpacity>
+    </Modal>
+  );
+};
 
 export default function EventDetailScreen() {
   const navigation = useNavigation();
@@ -29,6 +94,11 @@ export default function EventDetailScreen() {
   const [eventData, setEventData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Bottom Sheet State
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const [sheetMessage, setSheetMessage] = useState('');
 
   const eventId = route?.params?.id;
 
@@ -79,8 +149,11 @@ export default function EventDetailScreen() {
     fetchEventDetails();
   }, [eventId, navigation]);
 
+  // ── NOTIFY ATTENDANCE WITH BOTTOM SHEET ─────────────────────
   const handleNotifyAttendance = async () => {
-    if (!eventId) return;
+    if (!eventId || isProcessing) return;
+
+    setIsProcessing(true);
 
     try {
       const token = await AsyncStorage.getItem('userToken');
@@ -100,21 +173,26 @@ export default function EventDetailScreen() {
       const json = await response.json();
 
       if (json.success && json.data && typeof json.data.attended === 'boolean') {
+        const willAttend = json.data.attended;
         setEventData((prev) => ({
           ...prev,
-          attended: json.data.attended,
+          attended: willAttend,
         }));
-        Alert.alert(
-          'Success',
-          json.data.attended
+
+        // Show bottom sheet
+        setSheetMessage(
+          willAttend
             ? 'You have confirmed your attendance!'
             : 'Attendance cancelled.'
         );
+        setSheetVisible(true);
       }
     } catch (err) {
       if (err.message.includes('Unauthorized')) {
         navigation.navigate('GetStarted');
       }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -153,17 +231,19 @@ export default function EventDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Top Bar */}
+      {/* TOP BAR */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.navigate('main', { screen: 'events' })}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.navigate('main', { screen: 'events' })}
+        >
           <Ionicons name="chevron-back" size={24} color="#000" />
-         
         </TouchableOpacity>
 
-       <Text style={styles.mainTitle}>{eventData.name}</Text>
+        <Text style={styles.mainTitle}>{eventData.name}</Text>
 
         <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
-          <Ionicons name="arrow-up" size={20} color="#000" />
+          <Ionicons name="arrow-up" size={22} color="#000" />
         </TouchableOpacity>
       </View>
 
@@ -171,22 +251,17 @@ export default function EventDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Hero Image with padding */}
+        {/* HERO IMAGE */}
         <View style={styles.imageContainer}>
           <Image
             source={{ uri: eventData.imageUrl }}
             style={styles.heroImage}
             resizeMode="cover"
           />
-          <View style={styles.imageOverlay}>
-            {/* <Text style={styles.overlayTitle}>{eventData.name}</Text> */}
-          </View>
+          <View style={styles.imageOverlay} />
         </View>
 
-        {/* Title */}
-        {/* <Text style={styles.mainTitle}>{eventData.name}</Text> */}
-
-        {/* Location & Date */}
+        {/* LOCATION & DATE */}
         <View style={styles.detailRow}>
           <Ionicons name="location-outline" size={16} color={ORANGE} />
           <Text style={styles.detailText}>
@@ -205,42 +280,64 @@ export default function EventDetailScreen() {
           </Text>
         </View>
 
-        {/* Action Buttons */}
+        {/* ACTION BUTTONS */}
         <View style={styles.buttonContainer}>
-          {/* <TouchableOpacity style={styles.startButton} onPress={handleNotifyAttendance}>
-            <Text style={styles.startButtonText}>
-              {eventData.attended ? 'Cancel Attendance' : 'I Will Be There'}
-            </Text>
-          </TouchableOpacity> */}
-
-          {/* Like & Share Buttons */}
           <View style={styles.actionButtons}>
-             <TouchableOpacity style={styles.actionBtn} onPress={handleNotifyAttendance}>
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                isProcessing && styles.disabledBtn,
+              ]}
+              onPress={handleNotifyAttendance}
+              disabled={isProcessing}
+            >
               <Ionicons
-                name={eventData.attended ? 'close-circle-outline' : 'checkmark-circle-outline'}
+                name={
+                  eventData.attended
+                    ? 'close-circle-outline'
+                    : 'checkmark-circle-outline'
+                }
                 size={20}
                 color={ORANGE}
               />
               <Text style={styles.actionText}>
                 {eventData.attended ? 'Cancel' : 'Attend'}
               </Text>
+              {isProcessing && (
+                <ActivityIndicator
+                  size="small"
+                  color={ORANGE}
+                  style={{ marginLeft: 8 }}
+                />
+              )}
             </TouchableOpacity>
+
             <TouchableOpacity style={styles.actionBtn} onPress={handleShare}>
               <Ionicons name="share-social-outline" size={20} color={ORANGE} />
               <Text style={styles.actionText}>Share</Text>
             </TouchableOpacity>
-
-           
           </View>
         </View>
 
-        {/* Description */}
-        <Text style={styles.description}>{eventData.description || 'No description provided.'}</Text>
+        {/* DESCRIPTION */}
+        <Text style={styles.description}>
+          {eventData.description || 'No description provided.'}
+        </Text>
       </ScrollView>
+
+      {/* SUCCESS BOTTOM SHEET */}
+      <SuccessBottomSheet
+        visible={sheetVisible}
+        message={sheetMessage}
+        onClose={() => setSheetVisible(false)}
+      />
     </SafeAreaView>
   );
 }
 
+// ──────────────────────────────────────────────────────────────
+// STYLES
+// ──────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -262,27 +359,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    // borderBottomWidth: 1,
+    borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
   backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
   },
-  backText: {
-    fontSize: 16,
-    color: '#000',
-    marginLeft: 4,
-    fontWeight: '600',
-    fontFamily: 'GothamMedium',
-  },
-  title: {
-    fontSize: 16,
+  mainTitle: {
+    fontSize: 18,
     fontWeight: '700',
-    color: '#000',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    color: '#111',
     fontFamily: 'GothamBold',
+    flex: 1,
+    textAlign: 'center',
+    marginRight: 36,
   },
   shareButton: {
     width: 36,
@@ -309,23 +401,7 @@ const styles = StyleSheet.create({
   imageOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
-    padding: 16,
     borderRadius: 16,
-  },
-  overlayTitle: {
-    color: '#fff',
-    fontSize: 20,
-    fontWeight: '700',
-    fontFamily: 'GothamBold',
-  },
-  mainTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#111',
-    paddingHorizontal: 16,
-    marginBottom: 4,
-    fontFamily: 'GothamBold',
   },
   detailRow: {
     flexDirection: 'row',
@@ -343,19 +419,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 24,
   },
-  startButton: {
-    backgroundColor: '#000',
-    paddingVertical: 16,
-    borderRadius: 28,
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  startButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: 'GothamBold',
-  },
   actionButtons: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -370,6 +433,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginHorizontal: 6,
   },
+  disabledBtn: {
+    opacity: 0.7,
+  },
   actionText: {
     fontSize: 14,
     marginLeft: 8,
@@ -382,6 +448,46 @@ const styles = StyleSheet.create({
     color: '#333',
     lineHeight: 23,
     paddingHorizontal: 16,
+    fontFamily: 'GothamMedium',
+  },
+
+  // ── BOTTOM SHEET ──
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  bottomSheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 40,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  sheetContent: {
+    alignItems: 'center',
+  },
+  successIconContainer: {
+    marginBottom: 16,
+  },
+  sheetTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#222',
+    marginBottom: 8,
+    fontFamily: 'GothamBold',
+  },
+  sheetMessage: {
+    fontSize: 15,
+    color: '#555',
+    textAlign: 'center',
+    lineHeight: 22,
     fontFamily: 'GothamMedium',
   },
 });

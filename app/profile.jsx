@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+// app/profile.jsx
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,293 +9,502 @@ import {
   Switch,
   SafeAreaView,
   Alert,
+  ActivityIndicator,
+  ScrollView,
+  Platform,
+  Modal,
+  Animated,
+  Dimensions,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import jwtDecode from 'jwt-decode';
 import * as ImagePicker from 'expo-image-picker';
+import { BASE_URL } from './apiConfig';
+import { fetchBase64Image } from './fetchBase64Image';
 
-const GOLD = '#FFA500';
-const BLUE = '#00AEEF';
+const { height } = Dimensions.get('window');
+const GOLD = '#E18731';
 const FALLBACK_IMAGE =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
-  const [hasNotification, setHasNotification] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [churchUpdate, setChurchUpdate] = useState(true);
   const [liveStream, setLiveStream] = useState(true);
 
-  const [userInfo, setUserInfo] = useState({
-    firstName: 'Coco',
-    lastName: 'Mary',
-    phoneNumber: '255 754 710 700',
-    email: 'cmtumbuka@evmak.com',
+  const [user, setUser] = useState({
+    firstName: '',
+    middleName: '',
+    lastName: '',
+    phoneNo: '',
+    email: '',
+    accountVerified: false,
     profileImage: FALLBACK_IMAGE,
+    profile_photo_filename: null,
   });
 
-  useEffect(() => {
-    const fetchUserInfo = async () => {
-      try {
-        const firstName = (await AsyncStorage.getItem('FirstName')) || 'User';
-        const lastName = (await AsyncStorage.getItem('LastName')) || '';
-        let phoneNumber = (await AsyncStorage.getItem('Phone')) || '';
-        const email = (await AsyncStorage.getItem('Email')) || 'user@gmail.com';
+  const [showSuccessSheet, setShowSuccessSheet] = useState(false);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState('');
+  const sheetAnim = useRef(new Animated.Value(height)).current;
 
-        const token = await AsyncStorage.getItem('userToken');
-        if (token && !phoneNumber) {
-          try {
-            const decoded = jwtDecode(token);
-            phoneNumber = decoded.phoneNo || '';
-          } catch {}
-        }
+  const openSheet = () => {
+    setShowSuccessSheet(true);
+    Animated.timing(sheetAnim, { toValue: 0, duration: 350, useNativeDriver: true }).start();
+  };
 
-        setUserInfo((prev) => ({
-          ...prev,
-          firstName,
-          lastName,
-          phoneNumber,
-          email,
-        }));
-      } catch (error) {
-        console.error('Failed to fetch user info:', error);
-      }
-    };
-
-    fetchUserInfo();
-  }, []);
-
-  const fullName = `${userInfo.firstName} ${userInfo.lastName}`.trim();
-
-  // 📸 Pick image from gallery
-  const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert(
-        'Permission required',
-        'We need gallery access to let you choose a profile picture.'
-      );
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1], // Square crop
-      quality: 0.7,
+  const closeSheet = () => {
+    Animated.timing(sheetAnim, { toValue: height, duration: 300, useNativeDriver: true }).start(() => {
+      setShowSuccessSheet(false);
     });
+  };
 
-    if (!result.canceled) {
-      const selectedImage = result.assets[0].uri;
+  // ================================================
+  // 1. FETCH PROFILE
+  // ================================================
+  const fetchProfile = async () => {
+    try {
+      setLoading(true);
+      setError(false);
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) throw new Error('Please log in again');
 
-      setUserInfo((prev) => ({
-        ...prev,
-        profileImage: selectedImage,
-      }));
+      const res = await fetch(`${BASE_URL}/users/profile`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
 
-      // Save to AsyncStorage so it persists
-      await AsyncStorage.setItem('ProfileImage', selectedImage);
+      const json = await res.json();
+
+      if (json.success && json.data) {
+        const d = json.data;
+
+        setUser((prev) => ({
+          ...prev,
+          firstName: d.firstName || '',
+          middleName: d.middleName || '',
+          lastName: d.lastName || '',
+          phoneNo: d.phoneNo || '',
+          email: d.email || '',
+          accountVerified: !!d.accountVerified,
+          profile_photo_filename: d.profile_photo || null,
+          profileImage: FALLBACK_IMAGE,
+        }));
+
+        if (d.profile_photo) {
+          const imageUri = await fetchBase64Image(d.profile_photo);
+          setUser((prev) => ({ ...prev, profileImage: imageUri }));
+          await AsyncStorage.setItem('ProfileImage', imageUri);
+        }
+      } else {
+        throw new Error(json.message || 'Failed to load profile');
+      }
+    } catch (err) {
+      console.error('Profile fetch error:', err);
+      setError(true);
+      Alert.alert('Error', err.message || 'Something went wrong');
+    } finally {
+      setLoading(false);
     }
   };
 
-  // Load profile image if saved
+  // ================================================
+  // 2. UPLOAD PROFILE PICTURE – 100% WORKING (NO 'as any')
+  // ================================================
+  const uploadProfilePicture = async (localUri) => {
+    if (!localUri) {
+      Alert.alert('Error', 'No image selected.');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) throw new Error('Authentication missing');
+
+      const formData = new FormData();
+
+      const fileName = localUri.split('/').pop() || `profile_${Date.now()}.jpg`;
+      const fileType = fileName.toLowerCase().includes('.png') ? 'image/png' : 'image/jpeg';
+      const uri = Platform.OS === 'ios' ? localUri.replace('file://', '') : localUri;
+
+      // PURE JAVASCRIPT – NO TYPESCRIPT, NO 'as any'
+      formData.append('image', {
+        uri: uri,
+        name: fileName,
+        type: fileType,
+      });
+
+      const response = await fetch(`${BASE_URL}/users/profile/picture`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+          // DO NOT SET Content-Type – React Native adds boundary
+        },
+        body: formData,
+      });
+
+      const json = await response.json();
+
+      if (json.success && json.data?.profile_photo) {
+        const filename = json.data.profile_photo;
+        const imageUri = await fetchBase64Image(filename);
+
+        setUser((prev) => ({
+          ...prev,
+          profileImage: imageUri,
+          profile_photo_filename: filename,
+        }));
+        await AsyncStorage.setItem('ProfileImage', imageUri);
+        setUploadedImageUrl(imageUri);
+        openSheet();
+        setTimeout(closeSheet, 3000);
+      } else {
+        throw new Error(json.message || 'Upload failed');
+      }
+    } catch (err) {
+      console.error('Upload failed:', err);
+      Alert.alert('Upload Failed', err.message || 'Could not update picture');
+
+      const saved = await AsyncStorage.getItem('ProfileImage');
+      if (saved) {
+        setUser((prev) => ({ ...prev, profileImage: saved }));
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // ================================================
+  // 3. IMAGE PICKER
+  // ================================================
+  const pickImage = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Please allow gallery access.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const uri = result.assets[0].uri;
+        setUser((prev) => ({ ...prev, profileImage: uri }));
+        await AsyncStorage.setItem('ProfileImage', uri);
+        await uploadProfilePicture(uri);
+      }
+    } catch (err) {
+      Alert.alert('Error', 'Failed to pick image');
+    }
+  };
+
+  // ================================================
+  // 4. INITIAL LOAD
+  // ================================================
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
   useEffect(() => {
     (async () => {
-      const savedImage = await AsyncStorage.getItem('ProfileImage');
-      if (savedImage) {
-        setUserInfo((prev) => ({
-          ...prev,
-          profileImage: savedImage,
-        }));
+      try {
+        const img = await AsyncStorage.getItem('ProfileImage');
+        if (img && !user.profile_photo_filename) {
+          setUser((prev) => ({ ...prev, profileImage: img }));
+        }
+      } catch (err) {
+        console.warn('Failed to load cached image');
       }
     })();
   }, []);
 
+  // ================================================
+  // 5. HELPERS
+  // ================================================
+  const fullName = [user.firstName, user.middleName, user.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim() || 'User';
+
+  const ContactInfo = () => {
+    const hasPhone = !!user.phoneNo;
+    const hasEmail = !!user.email;
+    if (!hasPhone && !hasEmail) return null;
+
+    return (
+      <View style={styles.contactRow}>
+        {hasPhone && (
+          <View style={styles.contactItem}>
+            <Ionicons name="call-outline" size={14} color="#666" />
+            <Text style={styles.contactText}>{user.phoneNo}</Text>
+          </View>
+        )}
+        {hasEmail && (
+          <View style={[styles.contactItem, hasPhone && styles.contactItemWithSeparator]}>
+            <Ionicons name="mail-outline" size={14} color="#666" />
+            <Text style={styles.contactText}>{user.email}</Text>
+          </View>
+        )}
+      </View>
+    );
+  };
+
+  // ================================================
+  // RENDER
+  // ================================================
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={24} color="#000" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle}>Profile</Text>
-
-        <TouchableOpacity
-          style={styles.bellContainer}
-          onPress={() => navigation.navigate('notification')}
-        >
-          <Ionicons name="notifications-outline" size={24} color={GOLD} />
-          {/* {hasNotification && <View style={styles.dot} />} */}
-        </TouchableOpacity>
-      </View>
-
-      {/* Profile Section */}
-      <View style={styles.profileContainer}>
-        <View>
-          <Image
-            source={{ uri: userInfo.profileImage }}
-            style={styles.profileImage}
-          />
-          <TouchableOpacity style={styles.editIcon} onPress={pickImage}>
-            <Ionicons name="pencil" size={18} color="#000" />
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Ionicons name="chevron-back" size={24} color="#000" />
           </TouchableOpacity>
+          <Text style={styles.headerTitle}>Profile</Text>
+          <View style={{ width: 24 }} />
         </View>
 
-        <Text style={styles.nameText}>{fullName}</Text>
-        <Text style={styles.contactText}>
-          {userInfo.email} | {userInfo.phoneNumber}
-        </Text>
-      </View>
+        {loading ? (
+          <View style={styles.loading}>
+            <ActivityIndicator size="large" color={GOLD} />
+            <Text style={styles.loadingText}>Loading...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.error}>
+            <Ionicons name="alert-circle-outline" size={48} color="#CC0000" />
+            <Text style={styles.errorText}>Failed to load profile</Text>
+            <TouchableOpacity style={styles.retryBtn} onPress={fetchProfile}>
+              <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <>
+            <View style={styles.profileHeader}>
+              <View style={styles.imageWrapper}>
+                <Image
+                  source={{ uri: user.profileImage }}
+                  style={styles.avatar}
+                  defaultSource={{ uri: FALLBACK_IMAGE }}
+                />
+                <TouchableOpacity style={styles.editBtn} onPress={pickImage} disabled={uploading}>
+                  {uploading ? (
+                    <ActivityIndicator size={14} color="#fff" />
+                  ) : (
+                    <Ionicons name="pencil" size={16} color="#fff" />
+                  )}
+                </TouchableOpacity>
+              </View>
 
-      {/* Account Settings */}
-      <View style={styles.settingsContainer}>
-        <Text style={styles.sectionTitle}>Account Settings</Text>
+              <Text style={styles.name}>{fullName}</Text>
+              <ContactInfo />
+              {user.accountVerified && (
+                <View style={styles.verifiedBadge}>
+                  <Ionicons name="checkmark-circle" size={16} color="#4CAF50" />
+                  <Text style={styles.verifiedText}>Verified Account</Text>
+                </View>
+              )}
+            </View>
 
-        <TouchableOpacity
-          style={styles.settingItem}
-          onPress={() => navigation.navigate('EditProfile')}
-        >
-          <Text style={styles.settingText}>Edit Profile Information</Text>
-          <Ionicons name="chevron-forward" size={20} color="#888" />
-        </TouchableOpacity>
+            <View style={styles.group}>
+              <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('EditProfile')}>
+                <View style={styles.iconWrapper}>
+                  <Ionicons name="person-outline" size={22} color={GOLD} />
+                </View>
+                <Text style={styles.menuText}>Edit Profile Information</Text>
+                <Ionicons name="chevron-forward" size={20} color="#666" />
+              </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.settingItem}
-          onPress={() => navigation.navigate('NearbyCommunity')}
-        >
-          <Text style={styles.settingText}>Nearby Community</Text>
-          <Ionicons name="chevron-forward" size={20} color="#888" />
-        </TouchableOpacity>
+              <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('ChangePasswordScreen')}>
+                <View style={styles.iconWrapper}>
+                  <Ionicons name="key-outline" size={22} color={GOLD} />
+                </View>
+                <Text style={styles.menuText}>Change Password</Text>
+                <Ionicons name="chevron-forward" size={20} color="#666" />
+              </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.settingItem}
-          onPress={() => navigation.navigate('PaymentSetting')}
-        >
-          <Text style={styles.settingText}>Payment Setting</Text>
-          <Ionicons name="chevron-forward" size={20} color="#888" />
-        </TouchableOpacity>
+              <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('NearbyCommunity')}>
+                <View style={styles.iconWrapper}>
+                  <Ionicons name="location-outline" size={22} color={GOLD} />
+                </View>
+                <Text style={styles.menuText}>Nearby Communities</Text>
+                <Ionicons name="chevron-forward" size={20} color="#666" />
+              </TouchableOpacity>
 
-        {/* Toggles */}
-        <View style={styles.settingItem}>
-          <Text style={styles.settingText}>Church Update</Text>
-          <Switch
-            trackColor={{ false: '#ccc', true: '#FF8C00' }}
-            thumbColor="#fff"
-            onValueChange={() => setChurchUpdate(!churchUpdate)}
-            value={churchUpdate}
-          />
-        </View>
+              <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('ChangeCommunityScreen')}>
+                <View style={styles.iconWrapper}>
+                  <Ionicons name="swap-horizontal-outline" size={22} color={GOLD} />
+                </View>
+                <Text style={styles.menuText}>Change Community</Text>
+                <Ionicons name="chevron-forward" size={20} color="#666" />
+              </TouchableOpacity>
 
-        <View style={styles.settingItem}>
-          <Text style={styles.settingText}>Live Stream</Text>
-          <Switch
-            trackColor={{ false: '#ccc', true: '#FF8C00' }}
-            thumbColor="#fff"
-            onValueChange={() => setLiveStream(!liveStream)}
-            value={liveStream}
-          />
-        </View>
-      </View>
+              <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('paymentMethod')}>
+                <View style={styles.iconWrapper}>
+                  <Ionicons name="card-outline" size={22} color={GOLD} />
+                </View>
+                <Text style={styles.menuText}>Payment Settings</Text>
+                <Ionicons name="chevron-forward" size={20} color="#666" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.group}>
+              <View style={styles.toggleItem}>
+                <View style={styles.iconWrapper}>
+                  <Ionicons name="notifications-outline" size={22} color={GOLD} />
+                </View>
+                <Text style={styles.menuText}>Church Updates Alerts</Text>
+                <Switch
+                  trackColor={{ false: '#ddd', true: GOLD }}
+                  thumbColor="#fff"
+                  value={churchUpdate}
+                  onValueChange={setChurchUpdate}
+                />
+              </View>
+
+              <View style={styles.toggleItem}>
+                <View style={styles.iconWrapper}>
+                  <Ionicons name="videocam-outline" size={22} color={GOLD} />
+                </View>
+                <Text style={styles.menuText}>Live Stream Alerts</Text>
+                <Switch
+                  trackColor={{ false: '#ddd', true: GOLD }}
+                  thumbColor="#fff"
+                  value={liveStream}
+                  onValueChange={setLiveStream}
+                />
+              </View>
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      <Modal transparent visible={showSuccessSheet} onRequestClose={closeSheet}>
+        <TouchableWithoutFeedback onPress={closeSheet}>
+          <View style={styles.modalOverlay}>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[styles.sheet, { transform: [{ translateY: sheetAnim }] }]}>
+                <View style={styles.sheetHandle} />
+                <Text style={styles.sheetTitle}>Profile Picture Updated!</Text>
+                {uploadedImageUrl ? (
+                  <View style={styles.updatedData}>
+                    <Image source={{ uri: uploadedImageUrl }} style={styles.previewImage} resizeMode="cover" />
+                  </View>
+                ) : null}
+                <TouchableOpacity style={styles.doneBtn} onPress={closeSheet}>
+                  <Text style={styles.doneText}>Done</Text>
+                </TouchableOpacity>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAFAFA' },
-
+  safeArea: { flex: 1, backgroundColor: '#fff' },
+  scrollContent: { padding: 16 },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Platform.OS === 'android' ? 20 : -25,
+    paddingHorizontal: 4,
+  },
+  headerTitle: { fontSize: 20, fontFamily: 'GothamBold', color: '#222' },
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 100 },
+  loadingText: { marginTop: 12, fontSize: 16, color: '#666', fontFamily: 'GothamMedium' },
+  error: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 },
+  errorText: { marginTop: 12, fontSize: 16, color: '#CC0000', fontFamily: 'GothamMedium', textAlign: 'center' },
+  retryBtn: { marginTop: 16, backgroundColor: GOLD, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 },
+  retryText: { color: '#fff', fontFamily: 'GothamBold' },
+  profileHeader: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEE',
+    marginBottom: 16,
+  },
+  imageWrapper: { position: 'relative', marginBottom: 12 },
+  avatar: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: GOLD },
+  editBtn: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: GOLD,
+    borderRadius: 20,
+    padding: 6,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+  },
+  name: { fontSize: 20, fontFamily: 'GothamBold', color: '#222', marginBottom: 6 },
+  contactRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 4 },
+  contactItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  contactItemWithSeparator: { paddingLeft: 12, borderLeftWidth: 1, borderLeftColor: '#ddd' },
+  contactText: { fontSize: 14, color: '#666', fontFamily: 'GothamMedium' },
+  verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    marginTop: 10,
+  },
+  verifiedText: { marginLeft: 4, color: '#4CAF50', fontSize: 13, fontFamily: 'GothamMedium' },
+  group: { backgroundColor: '#fff', borderRadius: 12, overflow: 'hidden', marginBottom: 16 },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEE',
+  },
+  toggleItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    // borderBottomWidth: 1,
-    // borderBottomColor: '#eee',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontFamily: 'GothamBold',
-    color: '#000',
-  },
-  bellContainer: { position: 'relative' },
-  dot: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#FF8C00',
-  },
-
-  profileContainer: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    backgroundColor: '#fff',
-    marginVertical: 12,
-    marginHorizontal: 16,
-    borderRadius: 16,
-    elevation: 2,
-  },
-  profileImage: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-  },
-  editIcon: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 6,
-    elevation: 3,
-  },
-  nameText: {
-    fontSize: 18,
-    fontFamily: 'GothamBold',
-    color: '#000',
-    marginTop: 12,
-  },
-  contactText: {
-    fontSize: 14,
-    fontFamily: 'GothamMedium',
-    color: '#666',
-    marginTop: 6,
-    textAlign: 'center',
-  },
-
-  settingsContainer: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    borderRadius: 16,
-    paddingVertical: 8,
-    elevation: 2,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontFamily: 'GothamMedium',
-    color: '#999',
-    marginBottom: 8,
-    paddingHorizontal: 20,
-  },
-  settingItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingVertical: 14,
-    paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#EEE',
   },
-  settingText: {
-    fontSize: 16,
-    fontFamily: 'GothamMedium',
-    color: '#111',
+  iconWrapper: { width: 36, alignItems: 'center' },
+  menuText: { flex: 1, marginLeft: 12, fontSize: 15, color: '#222', fontFamily: 'GothamMedium' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 16,
+    paddingHorizontal: 24,
+    paddingBottom: 32,
+    maxHeight: height * 0.7,
   },
+  sheetHandle: { width: 40, height: 5, backgroundColor: '#ddd', borderRadius: 3, alignSelf: 'center', marginBottom: 16 },
+  sheetTitle: { fontSize: 19, fontFamily: 'GothamBold', color: '#222', textAlign: 'center', marginBottom: 20 },
+  updatedData: { marginBottom: 24, alignItems: 'center' },
+  previewImage: { width: 120, height: 120, borderRadius: 60, borderWidth: 3, borderColor: GOLD, marginBottom: 16 },
+  doneBtn: { backgroundColor: GOLD, paddingVertical: 16, borderRadius: 30, alignItems: 'center' },
+  doneText: { color: '#fff', fontSize: 16, fontFamily: 'GothamBold' },
 });
 
 export default ProfileScreen;

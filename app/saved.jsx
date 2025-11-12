@@ -1,236 +1,372 @@
-import React, { useRef, useState, useEffect } from 'react';
+// app/main/campaigns.jsx
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ImageBackground,
-  TouchableOpacity,
+  Animated,
+  Dimensions,
+  Image,
+  Platform,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
-  Alert,
-  Platform,
-  findNodeHandle,
-  Animated,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { captureRef } from 'react-native-view-shot';
-import * as Sharing from 'expo-sharing';
-import { useRouter } from 'expo-router';
+import { BASE_URL } from './apiConfig';
 
-const ORANGE = '#FF6B00';
+const { width, height } = Dimensions.get('window');
+const GOLD = '#FF9F0D';
+const FALLBACK_IMAGE = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
+const MAX_RETRIES = 2;
+const RETRY_DELAY = 1000;
 
-const data = [
-  {
-    id: '1',
-    date: 'Today',
-    verse:
-      'Then he said to his disciples, “The harvest is plentiful but the workers are few. Ask the Lord of the harvest, therefore, to send out workers into his harvest field.”',
-    reference: 'Matthew 9:37-38 NIV',
-  },
-  {
-    id: '2',
-    date: 'Today',
-    verse:
-      'The Lord is close to the brokenhearted and saves those who are crushed in spirit.',
-    reference: 'Psalms 34:18 NIV',
-  },
-  {
-    id: '3',
-    date: 'Yesterday',
-    verse:
-      'Then he said to his disciples, “The harvest is plentiful but the workers are few. Ask the Lord of the harvest, therefore, to send out workers into his harvest field.”',
-    reference: 'Matthew 9:37-38 NIV',
-  },
-  {
-    id: '4',
-    date: 'Yesterday',
-    verse:
-      'The Lord is close to the brokenhearted and saves those who are crushed in spirit.',
-    reference: 'Psalms 34:18 NIV',
-  },
-];
-
-// Skeleton Loader component
-const SkeletonLoader = ({ style }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
+// ──────────────────────────────────────────────────────────────
+// SKELETON PULSE
+// ──────────────────────────────────────────────────────────────
+const SkeletonPulse = ({ style }) => {
+  const opacity = useRef(new Animated.Value(0.3)).current;
+  const animation = useRef(null);
 
   useEffect(() => {
-    const animation = Animated.loop(
+    animation.current = Animated.loop(
       Animated.sequence([
-        Animated.timing(animatedValue, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animatedValue, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
+        Animated.timing(opacity, { toValue: 1, duration: 500, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.3, duration: 500, useNativeDriver: true }),
       ])
     );
-    animation.start();
-    return () => animation.stop();
-  }, [animatedValue]);
+    animation.current.start();
+    return () => animation.current?.stop();
+  }, [opacity]);
 
-  const backgroundColor = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['#e0e0e0', '#f5f5f5'],
-  });
-
-  return <Animated.View style={[style, { backgroundColor }]} />;
+  return (
+    <Animated.View
+      style={[
+        { opacity },
+        style,
+        { backgroundColor: '#E1E9EE', borderRadius: 4 },
+      ]}
+    />
+  );
 };
 
-// Skeleton for Scripture Card
-const CardSkeleton = () => (
-  <View style={styles.card}>
-    <View style={[styles.backgroundImage, { backgroundColor: '#000' }]}>
-      <View style={styles.overlay}>
-        <View style={styles.header}>
-          <SkeletonLoader style={{ width: '30%', height: 16 }} />
-          <SkeletonLoader style={{ width: 20, height: 20, borderRadius: 10 }} />
-        </View>
-        <View>
-          <SkeletonLoader style={{ width: '90%', height: 16, marginTop: 10 }} />
-          <SkeletonLoader style={{ width: '80%', height: 16, marginTop: 8 }} />
-          <SkeletonLoader style={{ width: '85%', height: 16, marginTop: 8 }} />
-          <SkeletonLoader style={{ width: '40%', height: 13, marginTop: 8 }} />
-        </View>
-        <SkeletonLoader style={[styles.shareButton, { width: 48, height: 36 }]} />
+// ──────────────────────────────────────────────────────────────
+// CARD SKELETON
+// ──────────────────────────────────────────────────────────────
+const CampaignSkeleton = () => (
+  <View style={styles.skeletonCard}>
+    <SkeletonPulse style={styles.skeletonImage} />
+    <View style={styles.skeletonOverlay}>
+      <View style={styles.skeletonHeader}>
+        <SkeletonPulse style={{ width: 90, height: 14 }} />
+        <SkeletonPulse style={{ width: 70, height: 12 }} />
       </View>
+
+      <SkeletonPulse style={{ width: '85%', height: 18, marginTop: 16 }} />
+      <SkeletonPulse style={{ width: '95%', height: 14, marginTop: 12 }} />
+      <SkeletonPulse style={{ width: '90%', height: 14, marginTop: 8 }} />
+      <SkeletonPulse style={{ width: '70%', height: 14, marginTop: 8 }} />
     </View>
   </View>
 );
 
-export default function ScriptureScreen() {
+// ──────────────────────────────────────────────────────────────
+// FULL PAGE SKELETON — NO "Saved" TEXT
+// ──────────────────────────────────────────────────────────────
+const FullPageSkeleton = () => (
+  <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
+    <View style={styles.container}>
+      <View style={styles.topBar}>
+        <View style={styles.backButton} />
+        <SkeletonPulse style={{ width: 120, height: 20, borderRadius: 4 }} />
+        <View style={{ width: 36 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {[1, 2, 3].map((_, i) => (
+          <View key={i} style={{ marginBottom: 18 }}>
+            <CampaignSkeleton />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  </SafeAreaView>
+);
+
+// ──────────────────────────────────────────────────────────────
+// UTILS
+// ──────────────────────────────────────────────────────────────
+const formatDate = (dateString) => {
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return 'N/A';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const isValidImageUrl = (url) =>
+  url && typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'));
+
+// ──────────────────────────────────────────────────────────────
+// EMPTY STATE — ICON: book-open-outline, 48px, GOLD, CENTERED
+// ──────────────────────────────────────────────────────────────
+const EmptyState = () => (
+  <View style={styles.emptyContainer}>
+   <Ionicons name="bookmark" size={48} color={GOLD} />
+    <Text style={styles.emptyTitle}>No Saved scriptures</Text>
+    <Text style={styles.emptySubtitle}>Save different scriptures.</Text>
+  </View>
+);
+
+// ──────────────────────────────────────────────────────────────
+// MAIN COMPONENT
+// ──────────────────────────────────────────────────────────────
+export default function SavedScripturesScreen() {
   const router = useRouter();
-  const viewRefs = useRef({});
-  const [hidingForCapture, setHidingForCapture] = useState({});
+  const scrollRef = useRef(null);
+
+  const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
 
-  useEffect(() => {
-    setTimeout(() => {
-      setLoading(false);
-    }, 2000);
-  }, []);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const cardAnims = useRef([]);
 
-  const handleShare = async (id) => {
+  // ── FETCH WITH RETRY
+  const fetchWithToken = async (url, options = {}, retries = MAX_RETRIES) => {
     try {
-      setHidingForCapture((s) => ({ ...s, [id]: true }));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const target = viewRefs.current[id];
-      if (!target) throw new Error('Capture target not found');
-      const node = typeof target === 'number' ? target : findNodeHandle(target) || target;
-      const uri = await captureRef(node, {
-        format: 'png',
-        quality: 1,
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) throw new Error('No token');
+
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+        ...options,
       });
-      setHidingForCapture((s) => ({ ...s, [id]: false }));
-      const available = await Sharing.isAvailableAsync();
-      if (!available) {
-        Alert.alert('Sharing not available on this device');
-        return;
+
+      if (!res.ok) {
+        if (res.status === 401 && retries > 0) {
+          await AsyncStorage.removeItem('userToken');
+          router.replace('/login');
+          return null;
+        }
+        throw new Error(`HTTP ${res.status}`);
       }
-      await Sharing.shareAsync(uri);
-    } catch (err) {
-      setHidingForCapture((s) => ({ ...s, [id]: false }));
-      console.error('Share error:', err);
-      Alert.alert('Could not share', err.message || 'An error occurred while sharing.');
+
+      const data = await res.json();
+      return data.success ? data : null;
+    } catch (error) {
+      if (retries > 0) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY));
+        return fetchWithToken(url, options, retries - 1);
+      }
+      return null;
     }
   };
 
-  const renderCard = (item) => {
-    const refCallback = (ref) => {
-      if (ref) {
-        viewRefs.current[item.id] = ref;
+  // ── CACHE
+  const getCacheKey = () => 'saved_scriptures_data';
+
+  const loadCachedData = async () => {
+    try {
+      const cached = await AsyncStorage.getItem(getCacheKey());
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        setCampaigns(parsed);
+        initializeAnims(parsed);
+        return true;
       }
-    };
+    } catch {}
+    return false;
+  };
+
+  const initializeAnims = (data) => {
+    cardAnims.current = data.map(() => ({
+      fade: new Animated.Value(0),
+      slide: new Animated.Value(30),
+    }));
+  };
+
+  const cacheData = async () => {
+    try {
+      await AsyncStorage.setItem(getCacheKey(), JSON.stringify(campaigns));
+    } catch {}
+  };
+
+  // ── FETCH
+  const fetchData = async (force = false) => {
+    if (!force) {
+      setLoading(true);
+      setIsInitialLoading(true);
+    } else {
+      setRefreshing(true);
+    }
+
+    if (!force) {
+      const hasCache = await loadCachedData();
+      if (hasCache) {
+        setLoading(false);
+        setIsInitialLoading(false);
+        animateCards();
+        return;
+      }
+    }
+
+    const res = await fetchWithToken(`${BASE_URL}/saved/scriptures`);
+
+    if (res?.success && Array.isArray(res.data)) {
+      const formatted = res.data.map((item) => ({
+        id: item.id.toString(),
+        title: item.verse || 'No Verse',
+        content: item.text || 'No content available.',
+        category: 'SCRIPTURE',
+        scheduledAt: item.savedAt || new Date().toISOString(),
+        imageUrl: FALLBACK_IMAGE,
+      }));
+
+      setCampaigns(formatted);
+      initializeAnims(formatted);
+      await cacheData();
+    } else {
+      setCampaigns([]);
+      cardAnims.current = [];
+    }
+
+    setLoading(false);
+    setRefreshing(false);
+    setIsInitialLoading(false);
+    animateCards();
+  };
+
+  // ── ANIMATE
+  const animateCards = () => {
+    const animations = [
+      Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+    ];
+
+    cardAnims.current.forEach((anim, i) => {
+      animations.push(
+        Animated.sequence([
+          Animated.delay(i * 150),
+          Animated.parallel([
+            Animated.timing(anim.fade, { toValue: 1, duration: 500, useNativeDriver: true }),
+            Animated.timing(anim.slide, { toValue: 0, duration: 500, useNativeDriver: true }),
+          ]),
+        ])
+      );
+    });
+
+    Animated.parallel(animations).start();
+  };
+
+  // ── INITIAL
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // ── REFRESH
+  const onRefresh = useCallback(() => {
+    AsyncStorage.removeItem(getCacheKey());
+    fetchData(true);
+  }, []);
+
+  // ── CARD
+  const CampaignCard = ({ item, index }) => {
+    const anim = cardAnims.current[index] || { fade: 1, slide: 0 };
 
     return (
-      <View
-        key={item.id}
-        ref={refCallback}
-        collapsable={false}
-        style={styles.card}
+      <Animated.View
+        style={{
+          opacity: anim.fade,
+          transform: [{ translateY: anim.slide }],
+          marginBottom: 18,
+        }}
       >
-        <ImageBackground
-          // source={require('../assets/images/onboarding1.jpg')}
-          style={styles.backgroundImage}
-          resizeMode="cover"
-        >
+        <View style={styles.card}>
+          <Image
+            source={{ uri: item.imageUrl }}
+            style={styles.backgroundImage}
+            resizeMode="cover"
+          />
           <View style={styles.overlay}>
             <View style={styles.header}>
-              <Text style={styles.date}>{item.date}</Text>
-              <TouchableOpacity accessibilityLabel="more">
-                {/* <Ionicons name="ellipsis-vertical" size={20} color="#fff" /> */}
-              </TouchableOpacity>
+              <Text style={styles.category}>{item.category}</Text>
+              <Text style={styles.date}>{formatDate(item.scheduledAt)}</Text>
             </View>
-            <View>
-              <Text selectable style={styles.verse}>
-                {item.verse}
-              </Text>
-              <Text style={styles.reference}>{item.reference}</Text>
+
+            <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 8 }}>
+              <Text style={styles.title}>{item.title}</Text>
+              <Text style={styles.content}>{item.content}</Text>
             </View>
-            {!hidingForCapture[item.id] && (
-              <TouchableOpacity
-                style={styles.shareButton}
-                onPress={() => handleShare(item.id)}
-                accessibilityLabel="Share scripture"
-              >
-                <Ionicons name="share-social-outline" size={20} color="#fff" />
-              </TouchableOpacity>
-            )}
           </View>
-        </ImageBackground>
-      </View>
+        </View>
+      </Animated.View>
     );
   };
 
+  // ── RENDER
+  if (isInitialLoading || loading) {
+    return <FullPageSkeleton />;
+  }
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => {
-            try {
-              router.back();
-            } catch {
-              router.push('/more');
-            }
-          }}
-          accessibilityLabel="Go back"
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
+      <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
+        {/* HEADER — "Saved" ONLY IN REAL VIEW */}
+        <View style={styles.topBar}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <Ionicons name="chevron-back" size={24} color="#000" />
+          </TouchableOpacity>
+          <Text style={styles.screenTitle}>Saved</Text>
+          <View style={{ width: 36 }} />
+        </View>
+
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[GOLD]}
+              tintColor={GOLD}
+            />
+          }
         >
-          <Ionicons name="chevron-back" size={24} color="#000" />
-        </TouchableOpacity>
-        <Text style={styles.title}>Saved</Text>
-        <View style={{ width: 36 }} />
-      </View>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {loading ? (
-          [1, 2, 3, 4].map((_, index) => <CardSkeleton key={index} />)
-        ) : (
-          data.map(renderCard)
-        )}
-      </ScrollView>
+          {campaigns.length === 0 ? (
+            <EmptyState />
+          ) : (
+            campaigns.map((item, index) => (
+              <CampaignCard key={item.id} item={item} index={index} />
+            ))
+          )}
+        </ScrollView>
+      </Animated.View>
     </SafeAreaView>
   );
 }
 
+// ──────────────────────────────────────────────────────────────
+// STYLES — EMPTY STATE MATCHES ALL OTHER SCREENS
+// ──────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
+  container: { flex: 1, backgroundColor: '#fff' },
   topBar: {
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    backgroundColor: '#fff', // Ensure top bar has white background
+    backgroundColor: '#fff',
   },
   backButton: {
     width: 36,
@@ -238,34 +374,65 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
+  screenTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: '#000',
+    fontFamily: 'GothamBold',
   },
   scrollContent: {
-    padding: 12,
-    paddingBottom: 32,
-    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'android' ? 80 : 20,
   },
-  card: {
-    marginBottom: 18,
-    borderRadius: 14,
+
+  // SKELETON
+  skeletonCard: {
+    height: 300,
+    borderRadius: 16,
     overflow: 'hidden',
-    elevation: 3,
+    backgroundColor: '#fff',
+    elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    backgroundColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+  },
+  skeletonImage: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  skeletonOverlay: {
+    flex: 1,
+    padding: 16,
+    justifyContent: 'space-between',
+  },
+  skeletonHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+
+  // REAL CARD
+  card: {
+    height: 300,
+    borderRadius: 16,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
   },
   backgroundImage: {
     width: '100%',
-    height: 240,
+    height: '100%',
+    position: 'absolute',
   },
   overlay: {
     flex: 1,
-    padding: 14,
+    padding: 16,
     backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'space-between',
   },
@@ -274,33 +441,54 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  date: {
-    color: '#fff',
-    fontSize: 16,
+  category: {
+    color: GOLD,
+    fontSize: 13,
     fontWeight: '700',
     textTransform: 'uppercase',
+    letterSpacing: 1,
     fontFamily: 'GothamBold',
   },
-  verse: {
+  date: {
     color: '#fff',
-    fontSize: 16,
-    lineHeight: 24,
-    marginTop: 10,
+    fontSize: 12,
+    fontFamily: 'GothamRegular',
+  },
+  title: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
     fontFamily: 'GothamBold',
   },
-  reference: {
+  content: {
     color: '#fff',
-    fontSize: 13,
-    fontStyle: 'italic',
-    marginTop: 8,
+    fontSize: 14,
+    lineHeight: 20,
     fontFamily: 'GothamMedium',
   },
-  shareButton: {
-    alignSelf: 'flex-end',
+
+  // ── EMPTY STATE: book-open-outline, 48px, GOLD, CENTERED ──
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: height * 0.6,
+    paddingVertical: 30,
+    paddingHorizontal: 30,
+  },
+  emptyTitle: {
     marginTop: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    backgroundColor: ORANGE,
-    borderRadius: 8,
+    fontSize: 15,
+    fontWeight: '600',
+    color: GOLD,
+    fontFamily: 'GothamBold',
+  },
+  emptySubtitle: {
+    marginTop: 6,
+    fontSize: 12,
+    color: '#555',
+    textAlign: 'center',
+    fontFamily: 'GothamRegular',
   },
 });

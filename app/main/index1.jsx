@@ -1,1200 +1,1111 @@
+// // app/main/index1.jsx
 // import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-// import AsyncStorage from '@react-native-async-storage/async-storage';
 // import { useRouter } from 'expo-router';
-// import { useCallback, useEffect, useRef, useState } from 'react';
+// import React, {
+//   useEffect,
+//   useRef,
+//   useState,
+//   useCallback,
+// } from 'react';
 // import {
-//   ActivityIndicator,
-//   Alert,
 //   Animated,
 //   Dimensions,
-//   FlatList,
 //   Image,
-//   Modal,
 //   Platform,
 //   RefreshControl,
-//   SafeAreaView,
 //   ScrollView,
-//   Share,
 //   StyleSheet,
 //   Text,
 //   TouchableOpacity,
-//   TouchableWithoutFeedback,
 //   View,
+//   Modal,
+//   TouchableWithoutFeedback,
+//   TextInput,
+//   PanResponder,
+//   Keyboard,
 // } from 'react-native';
+// import * as WebBrowser from 'expo-web-browser';
+// import AsyncStorage from '@react-native-async-storage/async-storage';
 // import { BASE_URL } from '../apiConfig';
 
 // const { width, height } = Dimensions.get('window');
 // const GOLD = '#E18731';
-// const FALLBACK_IMAGE = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
+// const FALLBACK_IMAGE =
+//   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
 
-// const SkeletonLoader = ({ style }) => {
-//   const animatedValue = useRef(new Animated.Value(0)).current;
+// const mobileNetworks = [
+//   {
+//     name: 'HaloPesa',
+//     logo:
+//       'https://portal.powertec.com.au/sites/default/files/styles/scale_square/public/2024-01/Viettel_Tanzania_Halotel_logo.png.webp?itok=1EgsL4zb',
+//   },
+//   {
+//     name: 'TigoPesa',
+//     logo:
+//       'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbiP_Qnuwr0BRypVtoHN3fFKwwxdd89_sqQw&s',
+//   },
+//   {
+//     name: 'Mpesa',
+//     logo:
+//       'https://images.seeklogo.com/logo-png/62/2/m-pesa-logo-png_seeklogo-622552.png',
+//   },
+//   {
+//     name: 'AirtelMoney',
+//     logo:
+//       'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdtdumPWtXlSSZ_nEnxNzl2JLce4N7aPh-Jg&s',
+//   },
+// ];
+
+// /* -------------------------------------------------------------
+//    Skeleton Loaders
+// ------------------------------------------------------------- */
+// const SkeletonPulse = ({ style }) => {
+//   const opacity = useRef(new Animated.Value(0.3)).current;
+//   const animation = useRef(null);
 
 //   useEffect(() => {
-//     const animation = Animated.loop(
+//     animation.current = Animated.loop(
 //       Animated.sequence([
-//         Animated.timing(animatedValue, {
-//           toValue: 1,
-//           duration: 1000,
-//           useNativeDriver: true,
-//         }),
-//         Animated.timing(animatedValue, {
-//           toValue: 0,
-//           duration: 1000,
-//           useNativeDriver: true,
-//         }),
+//         Animated.timing(opacity, { toValue: 1, duration: 500, useNativeDriver: true }),
+//         Animated.timing(opacity, { toValue: 0.3, duration: 500, useNativeDriver: true }),
 //       ])
 //     );
-//     animation.start();
-//     return () => animation.stop();
-//   }, [animatedValue]);
+//     animation.current.start();
+//     return () => animation.current?.stop();
+//   }, [opacity]);
 
-//   const backgroundColor = animatedValue.interpolate({
-//     inputRange: [0, 1],
-//     outputRange: ['#e0e0e0', '#f5f5f5'],
-//   });
-
-//   return <Animated.View style={[style, { backgroundColor }]} />;
+//   return <Animated.View style={[{ opacity }, style, { backgroundColor: '#E1E9EE' }]} />;
 // };
 
-// const ScriptureSkeleton = () => (
-//   <View style={styles.scriptureContainer}>
-//     <SkeletonLoader style={[styles.smallImageContainer, { marginRight: 12 }]} />
-//     <View style={styles.wordCard}>
-//       <SkeletonLoader style={[styles.wordImage, { borderRadius: 10 }]} />
+// const BalanceSkeleton = () => (
+//   <View style={styles.balanceCard}>
+//     <SkeletonPulse style={{ width: '30%', height: 14, marginBottom: 10 }} />
+//     <SkeletonPulse style={{ width: '60%', height: 32, marginVertical: 10 }} />
+//     <SkeletonPulse style={{ width: '20%', height: 12, marginBottom: 15 }} />
+//     <View style={styles.actionRow}>
+//       {[1, 2, 3].map((_, i) => (
+//         <SkeletonPulse
+//           key={i}
+//           style={[styles.actionBtn, { marginHorizontal: 5 }]}
+//         />
+//       ))}
 //     </View>
 //   </View>
 // );
 
-// const SermonsSkeleton = () => (
-//   <View style={{ paddingHorizontal: 16, marginTop: 8, flexDirection: 'row' }}>
-//     {[1, 2, 3].map((_, index) => (
-//       <SkeletonLoader
-//         key={index}
-//         style={[styles.sermonCard, { marginRight: 16 }]}
+// const QuickActionsSkeleton = () => (
+//   <View style={styles.quickActionsContainer}>
+//     {[1, 2, 3].map((_, i) => (
+//       <SkeletonPulse
+//         key={i}
+//         style={[styles.quickActionButton, { marginBottom: 8 }]}
 //       />
 //     ))}
 //   </View>
 // );
 
-// const EventsSkeleton = () => (
+// const CardSkeleton = () => (
 //   <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
-//     {[1, 2].map((_, index) => (
-//       <View key={index} style={styles.eventCardVertical}>
-//         <SkeletonLoader style={[styles.eventImageVertical, { marginRight: 12 }]} />
+//     {[1, 2].map((_, i) => (
+//       <View key={i} style={styles.eventCardVertical}>
+//         <SkeletonPulse
+//           style={[styles.eventImageVertical, { marginRight: 12 }]}
+//         />
 //         <View style={styles.eventInfoVertical}>
-//           <SkeletonLoader style={{ width: '80%', height: 16, marginBottom: 6 }} />
-//           <SkeletonLoader style={{ width: '60%', height: 14, marginBottom: 4 }} />
-//           <SkeletonLoader style={{ width: '70%', height: 12 }} />
+//           <SkeletonPulse style={{ width: '80%', height: 16, marginBottom: 6 }} />
+//           <SkeletonPulse style={{ width: '60%', height: 14, marginBottom: 4 }} />
+//           <SkeletonPulse style={{ width: '70%', height: 12 }} />
 //         </View>
 //       </View>
 //     ))}
 //   </View>
 // );
 
-// export default function HomeScreen() {
+// const FullPageSkeleton = () => (
+//   <ScrollView
+//     showsVerticalScrollIndicator={false}
+//     contentContainerStyle={[
+//       styles.scrollContent,
+//       { paddingBottom: Platform.OS === 'android' ? 80 : 20 },
+//     ]}
+//   >
+//     <View style={styles.section}>
+//       <BalanceSkeleton />
+//     </View>
+//     <View style={styles.section}>
+//       <SkeletonPulse
+//         style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }}
+//       />
+//       <QuickActionsSkeleton />
+//     </View>
+//     <View style={styles.section}>
+//       <SkeletonPulse
+//         style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }}
+//       />
+//       <CardSkeleton />
+//     </View>
+//     <View style={styles.section}>
+//       <SkeletonPulse
+//         style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }}
+//       />
+//       <CardSkeleton />
+//     </View>
+//     <View style={[styles.section, { paddingBottom: 20 }]}>
+//       <SkeletonPulse
+//         style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }}
+//       />
+//       <CardSkeleton />
+//     </View>
+//   </ScrollView>
+// );
+
+// /* -------------------------------------------------------------
+//    Helper – format date
+// ------------------------------------------------------------- */
+// const formatDate = (dateString) => {
+//   const d = new Date(dateString);
+//   const day = String(d.getDate()).padStart(2, '0');
+//   const month = d.toLocaleString('default', { month: 'short' });
+//   const hours = d.getHours();
+//   const minutes = String(d.getMinutes()).padStart(2, '0');
+//   const ampm = hours >= 12 ? 'PM' : 'AM';
+//   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+//   const time = `${hour12}:${minutes} ${ampm}`;
+//   return { day, month, time };
+// };
+
+// /* -------------------------------------------------------------
+//    WalletScreen
+// ------------------------------------------------------------- */
+// export default function WalletScreen() {
 //   const router = useRouter();
-//   const scrollRef = useRef(null);
 
-//   const [language, setLanguage] = useState('en');
-//   const [user, setUser] = useState(null);
-//   const [scriptures, setScriptures] = useState([]);
-//   const [currentScriptureIndex, setCurrentScriptureIndex] = useState(0);
-//   const [sermons, setSermons] = useState([]);
-//   const [events, setEvents] = useState([]);
-//   const [loadingScripture, setLoadingScripture] = useState(true);
-//   const [loadingSermons, setLoadingSermons] = useState(true);
-//   const [loadingEvents, setLoadingEvents] = useState(true);
-//   const [loadingCommunities, setLoadingCommunities] = useState(true);
-//   const [isSwitchingCommunity, setIsSwitchingCommunity] = useState(false);
-//   const [joinedCommunities, setJoinedCommunities] = useState([]);
-//   const [selectedCommunityId, setSelectedCommunityId] = useState(null);
-//   const [dropdownVisible, setDropdownVisible] = useState(false);
-//   const [likes, setLikes] = useState({});
-//   const [likedStatus, setLikedStatus] = useState({});
+//   /* ---------- UI STATE ---------- */
+//   const [showBalance, setShowBalance] = useState(false);
+//   const [loading, setLoading] = useState(true);
 //   const [refreshing, setRefreshing] = useState(false);
-//   const [greeting, setGreeting] = useState('');
+//   const [greeting, setGreeting] = useState('HELLO');
+//   const [firstName, setFirstName] = useState('');
+//   const [balance, setBalance] = useState('0');
+//   const [walletId, setWalletId] = useState(null);
 
+//   /* ---------- MODAL ---------- */
+//   const [showWalletModal, setShowWalletModal] = useState(false);
+//   const [selectedAction, setSelectedAction] = useState('');
+//   const [paymentMethod, setPaymentMethod] = useState('Mobile money');
+//   const [amount, setAmount] = useState('');
+//   const [mobileNumber, setMobileNumber] = useState('');
+//   const [selectedNetwork, setSelectedNetwork] = useState(mobileNetworks[0].name);
+//   const [loadingSubmit, setLoadingSubmit] = useState(false);
+//   const [notification, setNotification] = useState({
+//     visible: false,
+//     type: '',
+//     message: '',
+//   });
+
+//   /* ---------- EVENTS & TRANSACTIONS ---------- */
+//   const [events, setEvents] = useState([]);
+//   const [transactions, setTransactions] = useState([]);
+//   const [selectedTxn, setSelectedTxn] = useState(null);
+
+//   /* ---------- ANIMATIONS ---------- */
 //   const fadeAnim = useRef(new Animated.Value(0)).current;
 //   const slideAnim = useRef(new Animated.Value(50)).current;
-//   const scriptureAnims = useRef([]);
-//   const sermonAnims = useRef([]);
-//   const eventAnims = useRef([]);
+//   const balanceAnim = useRef(new Animated.Value(1)).current;
 
-//   const labels = {
-//     en: { 
-//       sermons: 'Sermons', 
-//       events: 'Upcoming Events',
-//       quickActions: 'Quick Actions',
-//       offering: 'Offering',
-//       payTithe: 'Pay Tithe',
-//       donation: 'Bible quiz',
-//       bible: 'Bible',
-//       church: 'Updates',
-//       other: 'Other',
-//       noCommunityMessage: 'Join a community to discover fellowships, worship nights, and special services near you.'
-//     },
-//     sw: { 
-//       sermons: 'Mahubiri', 
-//       events: 'Matukio Yanayokuja',
-//       quickActions: 'Vitendo vya Haraka',
-//       offering: 'Sadaka',
-//       payTithe: 'Toa Zaka',
-//       donation: 'Jaribio la Biblia',
-//       bible: 'Biblia',
-//       church: 'Masasisho',
-//       other: 'Nyingine',
-//       noCommunityMessage: 'Jiunge na jumuiya ili kuona mahubiri na matukio.'
-//     },
+//   const cardAnims = useRef(
+//     Array.from({ length: 3 }, () => ({
+//       fade: new Animated.Value(0),
+//       slide: new Animated.Value(30),
+//     }))
+//   ).current;
+
+//   const eventAnims = useRef(
+//     Array.from({ length: 6 }, () => ({
+//       fade: new Animated.Value(0),
+//       slide: new Animated.Value(30),
+//     }))
+//   ).current;
+
+//   const historyAnims = useRef(
+//     Array.from({ length: 6 }, () => ({
+//       fade: new Animated.Value(0),
+//       slide: new Animated.Value(30),
+//     }))
+//   ).current;
+
+//   /* ---------- BOTTOM-SHEET ---------- */
+//   const sheetAnim = useRef(new Animated.Value(height)).current;
+//   const openSheet = () => {
+//     Animated.timing(sheetAnim, {
+//       toValue: 0,
+//       duration: 350,
+//       useNativeDriver: true,
+//     }).start();
+//   };
+//   const closeSheet = () => {
+//     Keyboard.dismiss();
+//     Animated.timing(sheetAnim, {
+//       toValue: height,
+//       duration: 300,
+//       useNativeDriver: true,
+//     }).start(() => setShowWalletModal(false));
 //   };
 
-//   const toggleLanguage = () => setLanguage((prev) => (prev === 'en' ? 'sw' : 'en'));
+//   const panResponder = useRef(
+//     PanResponder.create({
+//       onStartShouldSetPanResponder: () => true,
+//       onPanResponderMove: (_, g) => {
+//         if (g.dy > 0) sheetAnim.setValue(g.dy);
+//       },
+//       onPanResponderRelease: (_, g) => {
+//         if (g.dy > 150 || g.vy > 0.5) closeSheet();
+//         else
+//           Animated.spring(sheetAnim, { toValue: 0, useNativeDriver: true }).start();
+//       },
+//     })
+//   ).current;
 
-//   async function fetchWithToken(url, options = {}) {
+//   /* ---------- FETCH USER PROFILE (ALL CAPS) ---------- */
+//   const fetchUserProfile = useCallback(async () => {
 //     try {
 //       const token = await AsyncStorage.getItem('userToken');
-//       if (!token) {
-//         throw new Error('No authentication token found. Please log in again.');
-//       }
+//       if (!token) return;
 
-//       const res = await fetch(url, {
-//         headers: {
-//           Authorization: `Bearer ${token}`,
-//           'Content-Type': 'application/json',
-//           ...options.headers,
-//         },
-//         ...options,
+//       const res = await fetch(`${BASE_URL}/users/profile`, {
+//         headers: { Authorization: `Bearer ${token}` },
 //       });
+//       const json = await res.json();
 
-//       if (!res.ok) {
-//         // throw new Error(`HTTP error! status: ${res.status}`);
+//       if (json.success && json.data?.firstName) {
+//         const name = json.data.firstName.toUpperCase();
+//         setFirstName(name);
+//         await AsyncStorage.setItem('FirstName', json.data.firstName);
 //       }
-
-//       const contentType = res.headers.get('content-type');
-//       if (contentType && contentType.includes('application/json')) {
-//         return await res.json();
-//       } else {
-//         // throw new Error('Invalid response format: Expected JSON');
-//       }
-//     } catch (error) {
-//       throw error;
+//     } catch (err) {
+//       console.error('fetchUserProfile error:', err);
 //     }
-//   }
-
-//   const getCacheKey = (type) => `home_${type}_${selectedCommunityId || 'no_community'}`;
-
-//   const loadCachedData = async () => {
-//     try {
-//       const cachedScriptures = await AsyncStorage.getItem(getCacheKey('scriptures'));
-//       if (cachedScriptures) {
-//         const parsedScriptures = JSON.parse(cachedScriptures);
-//         setScriptures(parsedScriptures);
-//         setCurrentScriptureIndex(0);
-//         scriptureAnims.current = parsedScriptures.map(() => ({
-//           fade: new Animated.Value(0),
-//           scale: new Animated.Value(0.8),
-//         }));
-//         const initialLikes = {};
-//         const initialLikedStatus = {};
-//         parsedScriptures.forEach((scripture) => {
-//           initialLikes[scripture.id] = scripture.likes;
-//           initialLikedStatus[scripture.id] = scripture.liked;
-//         });
-//         setLikes(initialLikes);
-//         setLikedStatus(initialLikedStatus);
-//       }
-
-//       if (selectedCommunityId) {
-//         const cachedSermons = await AsyncStorage.getItem(getCacheKey('sermons'));
-//         if (cachedSermons) {
-//           const parsedSermons = JSON.parse(cachedSermons);
-//           setSermons(parsedSermons);
-//           sermonAnims.current = parsedSermons.map(() => ({
-//             fade: new Animated.Value(0),
-//             slide: new Animated.Value(30),
-//           }));
-//         }
-
-//         const cachedEvents = await AsyncStorage.getItem(getCacheKey('events'));
-//         if (cachedEvents) {
-//           const parsedEvents = JSON.parse(cachedEvents);
-//           setEvents(parsedEvents);
-//           eventAnims.current = parsedEvents.map(() => ({
-//             fade: new Animated.Value(0),
-//             slide: new Animated.Value(30),
-//           }));
-//         }
-//       }
-
-//       return !!(cachedScriptures && (!selectedCommunityId || (cachedSermons && cachedEvents)));
-//     } catch (error) {
-//       // console.error('Error loading cached data:', error);
-//       return false;
-//     }
-//   };
-
-//   const cacheData = async () => {
-//     try {
-//       if (scriptures.length > 0) await AsyncStorage.setItem(getCacheKey('scriptures'), JSON.stringify(scriptures));
-//       if (selectedCommunityId && sermons.length > 0) await AsyncStorage.setItem(getCacheKey('sermons'), JSON.stringify(sermons));
-//       if (selectedCommunityId && events.length > 0) await AsyncStorage.setItem(getCacheKey('events'), JSON.stringify(events));
-//     } catch (error) {
-//       // console.error('Error caching data:', error);
-//     }
-//   };
-
-//   const fetchJoinedCommunities = async () => {
-//     setLoadingCommunities(true);
-//     try {
-//       const res = await fetchWithToken(`${BASE_URL}/communities/joined`);
-//       if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
-//         const formattedCommunities = res.data.map((c) => ({
-//           id: c.id.toString(),
-//           name: c.name || 'Unnamed Community',
-//           description: c.description || 'No description available',
-//           image: c.logo || FALLBACK_IMAGE,
-//           memberCount: c.members !== undefined ? c.members : c.memberCount || 0,
-//         }));
-//         setJoinedCommunities(formattedCommunities);
-
-//         // Load last selected community ID from AsyncStorage
-//         const storedCommunityId = await AsyncStorage.getItem('selectedCommunityId');
-//         const initialId = storedCommunityId && formattedCommunities.some(c => c.id === storedCommunityId)
-//           ? storedCommunityId
-//           : formattedCommunities[0].id;
-
-//         setSelectedCommunityId(initialId);
-//         await AsyncStorage.setItem('selectedCommunityId', initialId.toString());
-//       } else {
-//         setJoinedCommunities([]);
-//         setSelectedCommunityId(null);
-//         await AsyncStorage.removeItem('selectedCommunityId');
-//       }
-//     } catch (error) {
-//       // console.error('Error fetching communities:', error);
-//       setJoinedCommunities([]);
-//       setSelectedCommunityId(null);
-//       await AsyncStorage.removeItem('selectedCommunityId');
-//     } finally {
-//       setLoadingCommunities(false);
-//     }
-//   };
-
-//   const fetchData = async (forceFetch = false) => {
-//     if (!forceFetch && !isSwitchingCommunity) {
-//       const hasCache = await loadCachedData();
-//       if (hasCache) {
-//         setLoadingScripture(false);
-//         setLoadingSermons(false);
-//         setLoadingEvents(false);
-//         animateSections();
-//         return;
-//       }
-//     }
-
-//     setLoadingScripture(true);
-//     try {
-//       // Fetch scriptures without communityId if none is selected
-//       const scriptureUrl = `${BASE_URL}/scriptures/user/${selectedCommunityId ? `${selectedCommunityId}` : ''}`;
-//       const scriptureRes = await fetchWithToken(scriptureUrl);
-
-//       if (scriptureRes?.success && Array.isArray(scriptureRes.data)) {
-//         const scriptureData = scriptureRes.data.map((apiScripture) => ({
-//           id: apiScripture.id,
-//           label: apiScripture.label || "Verse of the Day",
-//           verse_reference: apiScripture.name,
-//           verse_text: apiScripture.description,
-//           imageUrl: apiScripture.photo || FALLBACK_IMAGE,
-//           communityId: apiScripture.communityId,
-//           likes: apiScripture.likes || 0,
-//           liked: apiScripture.liked || false,
-//         }));
-//         setScriptures(scriptureData);
-
-//         const initialLikes = {};
-//         const initialLikedStatus = {};
-//         scriptureData.forEach((scripture) => {
-//           initialLikes[scripture.id] = scripture.likes;
-//           initialLikedStatus[scripture.id] = scripture.liked;
-//         });
-//         setLikes(initialLikes);
-//         setLikedStatus(initialLikedStatus);
-
-//         scriptureAnims.current = scriptureData.map(() => ({
-//           fade: new Animated.Value(0),
-//           scale: new Animated.Value(0.8),
-//         }));
-//         setCurrentScriptureIndex(0);
-//       } else {
-//         setScriptures([]);
-//         scriptureAnims.current = [];
-//       }
-//     } catch (error) {
-//       // console.error('Error fetching scriptures:', error);
-//       setScriptures([]);
-//       scriptureAnims.current = [];
-//     } finally {
-//       setLoadingScripture(false);
-//     }
-
-//     if (selectedCommunityId) {
-//       setLoadingSermons(true);
-//       try {
-//         const sermonsUrl = `${BASE_URL}/sermons/user/${selectedCommunityId}`;
-//         const sermonsRes = await fetchWithToken(sermonsUrl);
-
-//         if (sermonsRes?.success && Array.isArray(sermonsRes.data)) {
-//           const sermonData = sermonsRes.data.map((sermon) => ({
-//             id: sermon.id,
-//             title: sermon.name,
-//             imageUrl: sermon.photo || FALLBACK_IMAGE,
-//           }));
-//           setSermons(sermonData);
-//           sermonAnims.current = sermonData.map(() => ({
-//             fade: new Animated.Value(0),
-//             slide: new Animated.Value(30),
-//           }));
-//         } else {
-//           setSermons([]);
-//           sermonAnims.current = [];
-//         }
-//       } catch (error) {
-//         // console.error('Error fetching sermons:', error);
-//         setSermons([]);
-//         sermonAnims.current = [];
-//       } finally {
-//         setLoadingSermons(false);
-//       }
-
-//       setLoadingEvents(true);
-//       try {
-//         const eventsUrl = `${BASE_URL}/events/upcoming/${selectedCommunityId}`;
-//         const eventsRes = await fetchWithToken(eventsUrl);
-//         if (eventsRes?.success && Array.isArray(eventsRes.data)) {
-//           const eventData = eventsRes.data.map((event) => ({
-//             id: event.id,
-//             name: event.name,
-//             eventDate: event.eventDate,
-//             street: event.street,
-//             district: event.district,
-//             region: event.region,
-//             imageUrl: event.imageUrl || FALLBACK_IMAGE,
-//           }));
-//           setEvents(eventData);
-//           eventAnims.current = eventData.map(() => ({
-//             fade: new Animated.Value(0),
-//             slide: new Animated.Value(30),
-//           }));
-//         } else {
-//           setEvents([]);
-//           eventAnims.current = [];
-//         }
-//       } catch (error) {
-//         // console.error('Error fetching events:', error);
-//         setEvents([]);
-//         eventAnims.current = [];
-//       } finally {
-//         setLoadingEvents(false);
-//       }
-//     } else {
-//       setSermons([]);
-//       setEvents([]);
-//       sermonAnims.current = [];
-//       eventAnims.current = [];
-//       setLoadingSermons(false);
-//       setLoadingEvents(false);
-//     }
-
-//     await cacheData();
-//     animateSections();
-//     setIsSwitchingCommunity(false);
-//   };
-
-//   const handleRefresh = useCallback(async () => {
-//     setRefreshing(true);
-//     try {
-//       await fetchJoinedCommunities();
-//       await fetchData(true);
-//     } catch (error) {
-//       Alert.alert(
-//         language === 'sw' ? 'Hitilafu' : 'Error',
-//         language === 'sw'
-//           ? 'Imeshindwa kusasisha data. Tafadhali jaribu tena.'
-//           : 'Failed to refresh data. Please try again.'
-//       );
-//     } finally {
-//       setRefreshing(false);
-//     }
-//   }, [language, selectedCommunityId]);
-
-//   const animateSections = () => {
-//     const animations = [];
-
-//     scriptureAnims.current.forEach((anim) => {
-//       animations.push(
-//         Animated.parallel([
-//           Animated.timing(anim.fade, {
-//             toValue: 1,
-//             duration: 600,
-//             useNativeDriver: true,
-//           }),
-//           Animated.timing(anim.scale, {
-//             toValue: 1,
-//             duration: 600,
-//             useNativeDriver: true,
-//           }),
-//         ])
-//       );
-//     });
-
-//     sermonAnims.current.forEach((anim, index) => {
-//       animations.push(
-//         Animated.sequence([
-//           Animated.delay(index * 100),
-//           Animated.parallel([
-//             Animated.timing(anim.fade, {
-//               toValue: 1,
-//               duration: 400,
-//               useNativeDriver: true,
-//             }),
-//             Animated.timing(anim.slide, {
-//               toValue: 0,
-//               duration: 400,
-//               useNativeDriver: true,
-//             }),
-//           ]),
-//         ])
-//       );
-//     });
-
-//     eventAnims.current.forEach((anim, index) => {
-//       animations.push(
-//         Animated.sequence([
-//           Animated.delay(index * 200),
-//           Animated.parallel([
-//             Animated.timing(anim.fade, {
-//               toValue: 1,
-//               duration: 400,
-//               useNativeDriver: true,
-//             }),
-//             Animated.timing(anim.slide, {
-//               toValue: 0,
-//               duration: 400,
-//               useNativeDriver: true,
-//             }),
-//           ]),
-//         ])
-//       );
-//     });
-
-//     Animated.parallel([
-//       Animated.timing(fadeAnim, {
-//         toValue: 1,
-//         duration: 800,
-//         useNativeDriver: true,
-//       }),
-//       Animated.timing(slideAnim, {
-//         toValue: 0,
-//         duration: 800,
-//         useNativeDriver: true,
-//       }),
-//       ...animations,
-//     ]).start();
-//   };
-
-//   const getGreeting = async () => {
-//     try {
-//       const hour = new Date().getHours();
-//       const firstName = (await AsyncStorage.getItem('FirstName')) || '';
-//       let greetingText = '';
-
-//       if (language === 'sw') {
-//         if (hour < 12) greetingText = `HABARI ZA ASUBUHI${firstName ? ', ' + firstName.toUpperCase() : ''}`;
-//         else if (hour < 18) greetingText = `HABARI ZA MCHANA${firstName ? ', ' + firstName.toUpperCase() : ''}`;
-//         else greetingText = `HABARI ZA JIONI${firstName ? ', ' + firstName.toUpperCase() : ''}`;
-//       } else {
-//         if (hour < 12) greetingText = `GOOD MORNING${firstName ? ', ' + firstName.toUpperCase() : ''}`;
-//         else if (hour < 17) greetingText = `GOOD AFTERNOON${firstName ? ', ' + firstName.toUpperCase() : ''}`;
-//         else greetingText = `GOOD EVENING${firstName ? ', ' + firstName.toUpperCase() : ''}`;
-//       }
-
-//       setGreeting(greetingText);
-//     } catch (error) {
-//       setGreeting(language === 'sw' ? 'HABARI' : 'HELLO');
-//     }
-//   };
-
-//   useEffect(() => {
-//     const initialize = async () => {
-//       try {
-//         const userData = await AsyncStorage.getItem('userData');
-//         if (userData) setUser(JSON.parse(userData));
-
-//         await fetchJoinedCommunities();
-//         await fetchData(true); // Always fetch fresh data on initialization
-//         await getGreeting();
-//       } catch (error) {
-//         console.error('Initialization error:', error);
-//         setSelectedCommunityId(null);
-//         await AsyncStorage.removeItem('selectedCommunityId');
-//       }
-//     };
-//     initialize();
-
-//     return () => {
-//       scriptureAnims.current.forEach(anim => {
-//         anim.fade.stopAnimation();
-//         anim.scale.stopAnimation();
-//       });
-//       sermonAnims.current.forEach(anim => {
-//         anim.fade.stopAnimation();
-//         anim.slide.stopAnimation();
-//       });
-//       eventAnims.current.forEach(anim => {
-//         anim.fade.stopAnimation();
-//         anim.slide.stopAnimation();
-//       });
-//       fadeAnim.stopAnimation();
-//       slideAnim.stopAnimation();
-//     };
 //   }, []);
 
-//   useEffect(() => {
-//     if (selectedCommunityId !== null) {
-//       setIsSwitchingCommunity(true);
-//       AsyncStorage.getAllKeys()
-//         .then(keys => {
-//           const cacheKeys = keys.filter(key => key.startsWith('home_'));
-//           return AsyncStorage.multiRemove(cacheKeys);
-//         })
-//         .then(() => fetchData(true))
-//         .catch(error => console.error('Error clearing cache on community change:', error))
-//         .finally(() => setIsSwitchingCommunity(false));
-//     }
-//     getGreeting();
-//   }, [selectedCommunityId, language]);
+//   /* ---------- FETCH WALLET BALANCE ---------- */
+//   const fetchWallet = useCallback(async () => {
+//     try {
+//       const token = await AsyncStorage.getItem('userToken');
+//       if (!token) return;
 
-//   const onSelectCommunity = async (communityId) => {
-//     setDropdownVisible(false);
-//     if (communityId !== selectedCommunityId) {
-//       setIsSwitchingCommunity(true);
-//       setSelectedCommunityId(communityId);
-//       await AsyncStorage.setItem('selectedCommunityId', communityId ? communityId.toString() : '');
+//       const res = await fetch('http://sadaka-plus-api.ludovick.site/api/wallet/user', {
+//         headers: { Authorization: `Bearer ${token}` },
+//       });
+//       const json = await res.json();
 
-//       setScriptures([]);
-//       setSermons([]);
-//       setEvents([]);
-//       setCurrentScriptureIndex(0);
-//       setLikes({});
-//       setLikedStatus({});
-//       scriptureAnims.current = [];
-//       sermonAnims.current = [];
-//       eventAnims.current = [];
-
-//       fadeAnim.setValue(0);
-//       slideAnim.setValue(50);
-
-//       setLoadingScripture(true);
-//       setLoadingSermons(true);
-//       setLoadingEvents(true);
-
-//       try {
-//         const keys = await AsyncStorage.getAllKeys();
-//         const cacheKeys = keys.filter((key) => key.startsWith('home_'));
-//         await AsyncStorage.multiRemove(cacheKeys);
-//       } catch (error) {
-//         // console.error('Error clearing cache:', error);
+//       if (json.success && json.data) {
+//         setBalance(json.data.balance.toLocaleString());
+//         setWalletId(json.data.id);
+//       } else {
+//         setBalance('0');
 //       }
+//     } catch (err) {
+//       console.error('fetchWallet error:', err);
+//       setBalance('0');
+//     }
+//   }, []);
 
-//       try {
-//         await fetchData(true);
-//         scrollRef.current?.scrollTo({ y: 0, animated: false });
-//       } catch (error) {
-//         // console.error('Error fetching data for new community:', error);
-//         Alert.alert(
-//           // language === 'sw' ? 'Hitilafu' : 'Error',
-//           // language === 'sw'
-//           //   ? 'Imeshindwa kupakia data ya jumuiya mpya. Tafadhali jaribu tena.'
-//           //   : 'Failed to load data for the new community. Please try again.'
-//         );
-//       } finally {
-//         setIsSwitchingCommunity(false);
+//   /* ---------- FETCH EVENTS (NOW DEFINED) ---------- */
+//   const fetchEvents = useCallback(async () => {
+//     try {
+//       const token = await AsyncStorage.getItem('userToken');
+//       if (!token) return;
+//       const communityId = await AsyncStorage.getItem('selectedCommunityId');
+//       const url = communityId
+//         ? `${BASE_URL}/events/user/${communityId}`
+//         : `${BASE_URL}/events/user/`;
+
+//       const res = await fetch(url, {
+//         headers: { Authorization: `Bearer ${token}` },
+//       });
+//       const json = await res.json();
+
+//       if (json.success && Array.isArray(json.data)) {
+//         const enriched = json.data.map((e) => {
+//           const { day, month, time } = formatDate(e.eventDate);
+//           const location = `${e.street}, ${e.district}, ${e.region}`;
+//           return {
+//             id: e.id,
+//             title: e.name,
+//             description: e.description,
+//             location,
+//             day,
+//             month,
+//             time,
+//             image: e.imageUrl || FALLBACK_IMAGE,
+//           };
+//         });
+//         setEvents(enriched);
 //       }
+//     } catch (err) {
+//       console.error('fetchEvents error:', err);
 //     }
-//   };
+//   }, []);
 
-//   const handleNextScripture = useCallback(() => {
-//     if (scriptures.length > 0) {
-//       const nextIndex = currentScriptureIndex < scriptures.length - 1 ? currentScriptureIndex + 1 : 0;
-//       setCurrentScriptureIndex(nextIndex);
-//       Animated.parallel([
-//         Animated.timing(scriptureAnims.current[nextIndex].fade, {
-//           toValue: 1,
-//           duration: 400,
-//           useNativeDriver: true,
-//         }),
-//         Animated.timing(scriptureAnims.current[nextIndex].scale, {
-//           toValue: 1,
-//           duration: 400,
-//           useNativeDriver: true,
-//         }),
-//       ]).start();
+//   /* ---------- FETCH TRANSACTIONS ---------- */
+//   const fetchTransactions = useCallback(async () => {
+//     try {
+//       const token = await AsyncStorage.getItem('userToken');
+//       if (!token) return;
+
+//       const res = await fetch(`${BASE_URL}/contributions/user`, {
+//         method: 'GET',
+//         headers: {
+//           'Content-Type': 'application/json',
+//           Authorization: `Bearer ${token}`,
+//         },
+//       });
+//       const json = await res.json();
+
+//       if (json.success && Array.isArray(json.data)) {
+//         const mapped = json.data.map((item) => {
+//           const d = new Date(item.createdAt || Date.now());
+//           return {
+//             id: item.id,
+//             userName: item?.user?.fullName || 'Anonymous',
+//             amount: item.amount,
+//             status: item.status || 'Pending',
+//             dateTime: `${d.toDateString()} ${d.toLocaleTimeString()}`,
+//             purpose: item.purpose || 'No purpose given',
+//           };
+//         });
+//         setTransactions(mapped);
+//       }
+//     } catch (err) {
+//       console.error('fetchTransactions error:', err);
 //     }
-//   }, [scriptures.length, currentScriptureIndex]);
+//   }, []);
 
-//   const handlePreviousScripture = useCallback(() => {
-//     if (scriptures.length > 0) {
-//       const prevIndex = currentScriptureIndex > 0 ? currentScriptureIndex - 1 : scriptures.length - 1;
-//       setCurrentScriptureIndex(prevIndex);
-//       Animated.parallel([
-//         Animated.timing(scriptureAnims.current[prevIndex].fade, {
-//           toValue: 1,
-//           duration: 400,
-//           useNativeDriver: true,
-//         }),
-//         Animated.timing(scriptureAnims.current[prevIndex].scale, {
-//           toValue: 1,
-//           duration: 400,
-//           useNativeDriver: true,
-//         }),
-//       ]).start();
+//   /* ---------- SUBMIT WALLET ACTION ---------- */
+//   const submitWalletAction = async () => {
+//     if (!amount || parseInt(amount.replace(/,/g, ''), 10) <= 0) {
+//       showNotification('error', 'Please enter a valid amount');
+//       return;
 //     }
-//   }, [scriptures.length, currentScriptureIndex]);
-
-//   const handleLike = async () => {
-//     const currentScripture = scriptures[currentScriptureIndex];
-//     if (!currentScripture?.id) {
+//     if (!walletId) {
+//       showNotification('error', 'Wallet not found');
 //       return;
 //     }
 
-//     const isCurrentlyLiked = likedStatus[currentScripture.id] || false;
-//     const method = 'POST';
-//     const previousLikes = likes[currentScripture.id] || 0;
-//     const previousLikedStatus = isCurrentlyLiked;
+//     setLoadingSubmit(true);
+//     const token = await AsyncStorage.getItem('userToken');
+//     const endpointMap = {
+//       'Add Fund': `/wallet/${walletId}/addfund`,
+//       'Withdraw': `/wallet/${walletId}/withdraw`,
+//       'Transfer': `/wallet/${walletId}/transfer`,
+//     };
+//     const endpoint = endpointMap[selectedAction];
 
-//     setLikes((prev) => ({
-//       ...prev,
-//       [currentScripture.id]: isCurrentlyLiked ? previousLikes - 1 : previousLikes + 1,
-//     }));
-//     setLikedStatus((prev) => ({
-//       ...prev,
-//       [currentScripture.id]: !isCurrentlyLiked,
-//     }));
-//     setScriptures((prev) =>
-//       prev.map((scripture) =>
-//         scripture.id === currentScripture.id
-//           ? {
-//               ...scripture,
-//               liked: !isCurrentlyLiked,
-//               likes: isCurrentlyLiked ? previousLikes - 1 : previousLikes + 1,
-//             }
-//           : scripture
+//     try {
+//       const res = await fetch(`http://sadaka-plus-api.ludovick.site/api${endpoint}`, {
+//         method: 'POST',
+//         headers: {
+//           'Content-Type': 'application/json',
+//           Authorization: `Bearer ${token}`,
+//         },
+//         body: JSON.stringify({
+//           amount: parseInt(amount.replace(/,/g, ''), 10),
+//           ...(paymentMethod === 'Mobile money' && { phoneNumber: mobileNumber }),
+//         }),
+//       });
+
+//       const json = await res.json();
+
+//       if (json.success) {
+//         showNotification('success', `${selectedAction} successful!`);
+//         await fetchWallet();
+//         closeModal();
+//       } else {
+//         showNotification('error', json.message || 'Transaction failed');
+//       }
+//     } catch (err) {
+//       showNotification('error', 'Network error');
+//     } finally {
+//       setLoadingSubmit(false);
+//     }
+//   };
+
+//   /* ---------- INITIAL LOAD ---------- */
+//   useEffect(() => {
+//     const init = async () => {
+//       await Promise.all([fetchUserProfile(), fetchWallet(), fetchEvents(), fetchTransactions()]);
+//       setTimeout(() => {
+//         setLoading(false);
+//         animateSections();
+//       }, 2000);
+//     };
+//     init();
+//   }, [fetchUserProfile, fetchWallet, fetchEvents, fetchTransactions]);
+
+//   /* ---------- REFRESH ---------- */
+//   const onRefresh = useCallback(() => {
+//     setRefreshing(true);
+//     setLoading(true);
+//     fadeAnim.setValue(0);
+//     slideAnim.setValue(50);
+//     cardAnims.forEach((a) => { a.fade.setValue(0); a.slide.setValue(30); });
+//     eventAnims.forEach((a) => { a.fade.setValue(0); a.slide.setValue(30); });
+//     historyAnims.forEach((a) => { a.fade.setValue(0); a.slide.setValue(30); });
+
+//     Promise.all([fetchUserProfile(), fetchWallet(), fetchEvents(), fetchTransactions()]).finally(() => {
+//       setTimeout(() => {
+//         setRefreshing(false);
+//         setLoading(false);
+//         animateSections();
+//       }, 1500);
+//     });
+//   }, [fetchUserProfile, fetchWallet, fetchEvents, fetchTransactions]);
+
+//   /* ---------- GREETING WITH ALL CAPS NAME ---------- */
+//   useEffect(() => {
+//     const hour = new Date().getHours();
+//     const greetingText =
+//       hour < 12
+//         ? `GOOD MORNING${firstName ? ', ' + firstName : ''}!`
+//         : hour < 17
+//         ? `GOOD AFTERNOON${firstName ? ', ' + firstName : ''}!`
+//         : `GOOD EVENING${firstName ? ', ' + firstName : ''}!`;
+//     setGreeting(greetingText);
+//   }, [firstName]);
+
+//   /* ---------- BALANCE TOGGLE ---------- */
+//   const toggleBalance = () => {
+//     Animated.timing(balanceAnim, { toValue: 0, duration: 150, useNativeDriver: true }).start(() => {
+//       setShowBalance((p) => !p);
+//       Animated.timing(balanceAnim, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+//     });
+//   };
+
+//   /* ---------- MODAL HELPERS ---------- */
+//   const openWalletModal = (action) => {
+//     if (['Add Fund', 'Withdraw', 'Transfer'].includes(action)) {
+//       setSelectedAction(action);
+//       setShowWalletModal(true);
+//       resetModalForm();
+//       openSheet();
+//     }
+//   };
+//   const resetModalForm = () => {
+//     setAmount('');
+//     setMobileNumber('');
+//     setSelectedNetwork(mobileNetworks[0].name);
+//     setPaymentMethod('Mobile money');
+//   };
+//   const closeModal = () => {
+//     Keyboard.dismiss();
+//     closeSheet();
+//   };
+
+//   const formatAmount = (val) => {
+//     const numeric = val.replace(/,/g, '').replace(/\D/g, '');
+//     return numeric ? parseInt(numeric, 10).toLocaleString('en-US') : '';
+//   };
+//   const handleAmountChange = (val) => setAmount(formatAmount(val));
+//   const handlePhoneChange = (val) => setMobileNumber(val);
+
+//   const showNotification = (type, msg) => {
+//     setNotification({ visible: true, type, message: msg });
+//     setTimeout(() => setNotification({ visible: false, type: '', message: '' }), 3000);
+//   };
+
+//   const handleSubmit = async () => {
+//     if (paymentMethod === 'Card payment') {
+//       setTimeout(async () => {
+//         setLoadingSubmit(false);
+//         closeModal();
+//         showNotification('success', 'Redirecting to secure card payment...');
+//         await WebBrowser.openBrowserAsync('https://your-payment-gateway.com');
+//       }, 1500);
+//     } else {
+//       await submitWalletAction();
+//     }
+//   };
+
+//   /* ---------- NAVIGATION (Safe Routes Only) ---------- */
+//   const handleRedirect = (dest) => {
+//     if (['Add Fund', 'Withdraw', 'Transfer'].includes(dest)) {
+//       openWalletModal(dest);
+//       return;
+//     }
+
+//     const validRoutes = {
+//       'Profile': '/profile',
+//       'Sunday Service': '/churchActivity',
+//       'Offering': '/main/contribution',
+//       'Pay Tithe': '/main/contribution',
+//       'Donation': '/main/contribution',
+//       'Notifications': '/notification',
+//     };
+
+//     if (validRoutes[dest]) {
+//       router.push(validRoutes[dest]);
+//     } else {
+//       console.warn(`Route for ${dest} not configured`);
+//     }
+//   };
+
+//   const goToEventDetail = (eventId) => {
+//     router.push({
+//       pathname: '/EventDetailScreen',
+//       params: { id: eventId },
+//     });
+//   };
+
+//   /* ---------- TRANSACTION DETAIL SHEET ---------- */
+//   const txnSheetAnim = useRef(new Animated.Value(height)).current;
+//   const openTxnSheet = () => {
+//     Animated.timing(txnSheetAnim, {
+//       toValue: 0,
+//       duration: 350,
+//       useNativeDriver: true,
+//     }).start();
+//   };
+//   const closeTxnSheet = () => {
+//     Animated.timing(txnSheetAnim, {
+//       toValue: height,
+//       duration: 300,
+//       useNativeDriver: true,
+//     }).start(() => setSelectedTxn(null));
+//   };
+//   const txnPan = useRef(
+//     PanResponder.create({
+//       onStartShouldSetPanResponder: () => true,
+//       onPanResponderMove: (_, g) => {
+//         if (g.dy > 0) txnSheetAnim.setValue(g.dy);
+//       },
+//       onPanResponderRelease: (_, g) => {
+//         if (g.dy > 150 || g.vy > 0.5) closeTxnSheet();
+//         else
+//           Animated.spring(txnSheetAnim, { toValue: 0, useNativeDriver: true }).start();
+//       },
+//     })
+//   ).current;
+
+//   /* ---------- ANIMATE SECTIONS ---------- */
+//   const animateSections = () => {
+//     const anims = [
+//       Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+//       Animated.timing(slideAnim, { toValue: 0, duration: 800, useNativeDriver: true }),
+//     ];
+
+//     cardAnims.forEach((a, i) =>
+//       anims.push(
+//         Animated.sequence([
+//           Animated.delay(i * 100),
+//           Animated.parallel([
+//             Animated.timing(a.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+//             Animated.timing(a.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
+//           ]),
+//         ])
 //       )
 //     );
 
-//     try {
-//       const response = await fetchWithToken(`${BASE_URL}/likes/scripture/${currentScripture.id}`, {
-//         method,
-//       });
+//     eventAnims.forEach((a, i) =>
+//       anims.push(
+//         Animated.sequence([
+//           Animated.delay(i * 120),
+//           Animated.parallel([
+//             Animated.timing(a.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+//             Animated.timing(a.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
+//           ]),
+//         ])
+//       )
+//     );
 
-//       if (!response?.success) {
-//         setLikes((prev) => ({
-//           ...prev,
-//           [currentScripture.id]: previousLikes,
-//         }));
-//         setLikedStatus((prev) => ({
-//           ...prev,
-//           [currentScripture.id]: previousLikedStatus,
-//         }));
-//         setScriptures((prev) =>
-//           prev.map((scripture) =>
-//             scripture.id === currentScripture.id
-//               ? { ...scripture, liked: previousLikedStatus, likes: previousLikes }
-//               : scripture
-//           )
-//         );
-//         Alert.alert(
-//           language === 'sw' ? 'Hitilafu' : 'Error',
-//           language === 'sw'
-//             ? 'Imeshindwa kupenda au kuondoa like kwa maandiko. Tafadhali jaribu tena.'
-//             : 'Failed to like/unlike scripture. Please try again.'
-//         );
-//       }
-//     } catch (error) {
-//       setLikes((prev) => ({
-//         ...prev,
-//         [currentScripture.id]: previousLikes,
-//       }));
-//       setLikedStatus((prev) => ({
-//         ...prev,
-//         [currentScripture.id]: previousLikedStatus,
-//       }));
-//       setScriptures((prev) =>
-//         prev.map((scripture) =>
-//           scripture.id === currentScripture.id
-//             ? { ...scripture, liked: previousLikedStatus, likes: previousLikes }
-//             : scripture
-//         )
-//       );
-//       Alert.alert(
-//         language === 'sw' ? 'Hitilafu' : 'Error',
-//         language === 'sw'
-//           ? error.message === 'No authentication token found. Please log in again.'
-//             ? 'Tafadhali ingia tena ili kupenda au kuondoa like kwa maandiko.'
-//             : 'Imeshindwa kupenda au kuondoa like kwa maandiko. Tafadhali jaribu tena.'
-//           : error.message === 'No authentication token found. Please log in again.'
-//           ? 'Please log in again to like/unlike the scripture.'
-//           : 'Failed to like/unlike scripture. Please try again.'
-//       );
-//     }
+//     historyAnims.forEach((a, i) =>
+//       anims.push(
+//         Animated.sequence([
+//           Animated.delay(i * 80),
+//           Animated.parallel([
+//             Animated.timing(a.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+//             Animated.timing(a.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
+//           ]),
+//         ])
+//       )
+//     );
+
+//     Animated.parallel(anims).start();
 //   };
 
-//   const handleShare = async () => {
-//     try {
-//       const currentScripture = scriptures[currentScriptureIndex];
-//       const shareOptions = {
-//         message: `${currentScripture?.verse_text}\n\n${currentScripture?.verse_reference}\nwww.sadaka.com`,
-//       };
-//       await Share.share(shareOptions);
-//     } catch (error) {
-//       Alert.alert(
-//         language === 'sw' ? 'Hitilafu' : 'Error',
-//         language === 'sw'
-//           ? 'Imeshindwa kushiriki maandiko. Tafadhali jaribu tena.'
-//           : 'Failed to share scripture. Please try again.'
-//       );
-//     }
-//   };
-
-//   const handleQuickAction = (route) => {
-//     try {
-//       router.push(route);
-//     } catch (error) {
-//       Alert.alert(
-//         language === 'sw' ? 'Hitilafu' : 'Error',
-//         language === 'sw'
-//           ? 'Imeshindwa kuelekeza kwenye ukurasa. Tafadhali jaribu tena.'
-//           : 'Failed to navigate to the page. Please try again.'
-//       );
-//     }
-//   };
-
-//   const CommunityDropdown = () => (
-//     <>
-//       <TouchableOpacity
-//         onPress={() => setDropdownVisible(!dropdownVisible)}
-//         style={styles.dropdownToggle}
-//       >
-//         <Text style={styles.dropdownText}>
-//           {selectedCommunityId
-//             ? joinedCommunities.find((c) => c.id === selectedCommunityId)?.name || 'Select Community'
-//             : language === 'sw' ? 'Hakuna Jumuiya' : 'No Community'}
-//         </Text>
-//         <Ionicons
-//           name={dropdownVisible ? 'chevron-up-outline' : 'chevron-down-outline'}
-//           size={18}
-//           color={GOLD}
-//         />
-//       </TouchableOpacity>
-
-//       <Modal
-//         transparent
-//         visible={dropdownVisible}
-//         animationType="fade"
-//         onRequestClose={() => setDropdownVisible(false)}
-//       >
-//         <TouchableWithoutFeedback onPress={() => setDropdownVisible(false)}>
-//           <View style={styles.modalOverlay} />
-//         </TouchableWithoutFeedback>
-
-//         <View style={styles.dropdownListContainer}>
-//           <FlatList
-//             data={joinedCommunities}
-//             keyExtractor={(item) => (item.id ? item.id.toString() : 'no_community')}
-//             renderItem={({ item }) => (
-//               <TouchableOpacity
-//                 style={[
-//                   styles.dropdownItem,
-//                   item.id === selectedCommunityId && styles.dropdownItemSelected,
-//                 ]}
-//                 onPress={() => onSelectCommunity(item.id)}
-//               >
-//                 <Text
-//                   style={[
-//                     styles.dropdownItemText,
-//                     item.id === selectedCommunityId ? styles.dropdownItemTextSelected : null,
-//                   ]}
-//                 >
-//                   {item.name}
-//                 </Text>
-//               </TouchableOpacity>
-//             )}
-//           />
-//         </View>
-//       </Modal>
-//     </>
-//   );
-
-//   const FullPageSkeleton = () => (
-//     <ScrollView
-//       showsVerticalScrollIndicator={false}
-//       contentContainerStyle={[styles.scrollContent, { paddingBottom: Platform.OS === 'android' ? 80 : 20 }]}
-//     >
-//       <View style={styles.section}>
-//         <ScriptureSkeleton />
-//       </View>
-//       <View style={styles.section}>
-//         <SkeletonLoader style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }} />
-//         <View style={styles.quickActionsContainer}>
-//           {[1, 2, 3].map((_, index) => (
-//             <SkeletonLoader
-//               key={index}
-//               style={[styles.quickActionButton, { marginBottom: 8 }]}
-//             />
-//           ))}
-//         </View>
-//       </View>
-//       <View style={styles.section}>
-//         <SkeletonLoader style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }} />
-//         <SermonsSkeleton />
-//       </View>
-//       <View style={[styles.section, { paddingBottom: 20 }]}>
-//         <SkeletonLoader style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }} />
-//         <EventsSkeleton />
-//       </View>
-//     </ScrollView>
-//   );
-
+//   /* ---------- RENDER ---------- */
 //   return (
-//     <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
-//       <View style={{ flex: 1, backgroundColor: '#fff' }}>
-//         <View style={styles.fixedHeader}>
-//           <View style={styles.navBar}>
-//             <View style={styles.tabs}>
-//               <Text style={[styles.tabText, styles.tabActive]}>{labels[language].scripture}</Text>
-//               <View style={styles.profileDropdownContainer}>
-//                 <MaterialCommunityIcons name="church" size={24} color={GOLD} />
-//                 {loadingCommunities ? (
-//                   <ActivityIndicator size="small" color={GOLD} />
-//                 ) : (
-//                   <CommunityDropdown />
-//                 )}
-//               </View>
-//             </View>
-//             <View style={styles.icons}>
-//               <TouchableOpacity onPress={toggleLanguage} style={styles.iconTouchable}>
-//                 <Ionicons name="globe-outline" size={20} color={GOLD} />
-//               </TouchableOpacity>
-//               <TouchableOpacity
-//                 onPress={() => router.push('/notification')}
-//                 style={styles.iconTouchable}
-//               >
-//                 <Ionicons name="notifications-outline" size={20} color={GOLD} />
-//               </TouchableOpacity>
-//             </View>
+//     <View style={{ flex: 1, backgroundColor: '#fff' }}>
+//       {/* Fixed Header */}
+//       <View style={styles.fixedHeader}>
+//         <View style={styles.navBar}>
+//           <View style={styles.tabs}>
+//             <TouchableOpacity
+//               onPress={() => handleRedirect('Profile')}
+//               style={styles.profileContainer}
+//             >
+//               <Image
+//                 source={{ uri: FALLBACK_IMAGE }}
+//                 style={styles.avatar}
+//                 resizeMode="cover"
+//               />
+//             </TouchableOpacity>
+//             <Text style={styles.tabActive}>
+//               What would you like to do today?
+//             </Text>
 //           </View>
-//           <View style={styles.greetingRow}>
-//             <Ionicons name="sunny-outline" size={16} color="#888" />
-//             <Text style={styles.greetingText}>{greeting}</Text>
+//           <View style={styles.icons}>
+//             <TouchableOpacity
+//               onPress={() => handleRedirect('Notifications')}
+//               style={styles.iconTouchable}
+//             >
+//               <Ionicons name="notifications-outline" size={20} color={GOLD} />
+//             </TouchableOpacity>
 //           </View>
 //         </View>
+//         <View style={styles.greetingRow}>
+//           <Ionicons name="sunny-outline" size={16} color="#888" />
+//           <Text style={styles.greetingText}>{greeting}</Text>
+//         </View>
+//       </View>
 
-//         {isSwitchingCommunity || loadingCommunities ? (
-//           <FullPageSkeleton />
-//         ) : (
-//           <Animated.View style={[styles.container, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-//             <ScrollView
-//               showsVerticalScrollIndicator={false}
-//               contentContainerStyle={[styles.scrollContent, { paddingBottom: Platform.OS === 'android' ? 80 : 20 }]}
-//               ref={scrollRef}
-//               refreshControl={
-//                 <RefreshControl
-//                   refreshing={refreshing}
-//                   onRefresh={handleRefresh}
-//                   colors={[GOLD]}
-//                   tintColor={GOLD}
-//                   title="Refreshing..."
-//                   titleColor={GOLD}
-//                 />
-//               }
-//             >
-//               <View style={styles.section}>
-//                 {loadingScripture ? (
-//                   <ScriptureSkeleton />
-//                 ) : scriptures.length > 0 ? (
-//                   <View style={styles.scriptureContainer}>
-//                     <View style={styles.smallImageContainer}>
-//                       <FlatList
-//                         data={scriptures}
-//                         keyExtractor={(item, index) => index.toString()}
-//                         horizontal
-//                         pagingEnabled
-//                         showsHorizontalScrollIndicator={false}
-//                         onMomentumScrollEnd={(event) => {
-//                           const index = Math.round(event.nativeEvent.contentOffset.x / 60);
-//                           if (index >= 0 && index < scriptures.length) {
-//                             setCurrentScriptureIndex(index);
-//                             Animated.parallel([
-//                               Animated.timing(scriptureAnims.current[index].fade, {
-//                                 toValue: 1,
-//                                 duration: 400,
-//                                 useNativeDriver: true,
-//                               }),
-//                               Animated.timing(scriptureAnims.current[index].scale, {
-//                                 toValue: 1,
-//                                 duration: 400,
-//                                 useNativeDriver: true,
-//                               }),
-//                             ]).start();
-//                           }
-//                         }}
-//                         renderItem={({ item, index }) => (
-//                           <Animated.View
-//                             style={{
-//                               opacity: scriptureAnims.current[index]?.fade || 0,
-//                               transform: [{ scale: scriptureAnims.current[index]?.scale || 0.8 }],
-//                             }}
-//                           >
-//                             <View style={styles.smallImageItem}>
-//                               <Image
-//                                 source={{ uri: item.imageUrl || FALLBACK_IMAGE }}
-//                                 style={styles.smallImage}
-//                                 resizeMode="cover"
-//                               />
-//                               <View style={styles.smallImageOverlay}>
-//                                 <Text style={styles.smallVerseText}>{item.verse_reference.toUpperCase()}</Text>
-//                               </View>
-//                             </View>
-//                           </Animated.View>
-//                         )}
-//                       />
-//                     </View>
-
-//                     <Animated.View
-//                       style={{
-//                         flex: 1,
-//                         opacity: scriptureAnims.current[currentScriptureIndex]?.fade || 0,
-//                         transform: [{ scale: scriptureAnims.current[currentScriptureIndex]?.scale || 0.8 }],
-//                       }}
-//                     >
-//                       <View style={styles.wordCard}>
-//                         <Image
-//                           source={{ uri: scriptures[currentScriptureIndex]?.imageUrl || FALLBACK_IMAGE }}
-//                           style={styles.wordImage}
-//                           resizeMode="cover"
-//                           onError={(e) => console.log('Scripture image error:', e.nativeEvent.error)}
-//                         />
-//                         <View style={styles.wordOverlay} />
-//                         <View style={styles.wordContent}>
-//                           <Text style={styles.verseText}>{scriptures[currentScriptureIndex]?.verse_text}</Text>
-//                           <Text style={styles.verseReference}>{scriptures[currentScriptureIndex]?.verse_reference}</Text>
-//                         </View>
-//                         <View style={styles.actionButtons}>
-//                           {scriptures.length > 1 && (
-//                             <>
-//                               <TouchableOpacity onPress={handlePreviousScripture} style={styles.navButton}>
-//                                 <Ionicons name="chevron-back-outline" size={24} color="#fff" />
-//                               </TouchableOpacity>
-//                               <TouchableOpacity onPress={handleNextScripture} style={styles.navButton}>
-//                                 <Ionicons name="chevron-forward-outline" size={24} color="#fff" />
-//                               </TouchableOpacity>
-//                             </>
-//                           )}
-//                           <View style={styles.socialButtons}>
-//                             <View style={styles.socialButtonContainer}>
-//                               <TouchableOpacity onPress={handleLike} style={styles.socialButton}>
-//                                 <Ionicons
-//                                   name={likedStatus[scriptures[currentScriptureIndex]?.id] ? 'heart' : 'heart-outline'}
-//                                   size={24}
-//                                   color={likedStatus[scriptures[currentScriptureIndex]?.id] ? '#E18731' : '#fff'}
-//                                 />
-//                               </TouchableOpacity>
-//                               <Text style={styles.likeCount}>
-//                                 {likes[scriptures[currentScriptureIndex]?.id] || 0}
-//                               </Text>
-//                             </View>
-//                             <TouchableOpacity onPress={handleShare} style={styles.socialButton}>
-//                               <Ionicons name="share-outline" size={24} color="#E18731" />
-//                             </TouchableOpacity>
-//                           </View>
-//                         </View>
-//                       </View>
-//                     </Animated.View>
-//                   </View>
-//                 ) : (
-//                   <Text style={{ paddingHorizontal: 16, color: '#666', fontFamily: 'GothamRegular' }}>
-//                     {language === 'sw' ? 'Hakuna maandiko yanayopatikana.' : 'No scripture found.'}
-//                   </Text>
-//                 )}
-//               </View>
-
-//               <View style={styles.section}>
-//                 <Text style={styles.sectionTitle}>{labels[language].quickActions}</Text>
-//                 <View style={styles.quickActionsContainer}>
-//                   <TouchableOpacity
-//                     style={styles.quickActionButton}
-//                     onPress={() => handleQuickAction('/main/contribution')}
-//                   >
-//                     <Ionicons name="cash-outline" size={24} color="#000" />
-//                     <Text style={styles.quickActionText}>
-//                       {labels[language].offering}
-//                     </Text>
-//                   </TouchableOpacity>
-//                   <TouchableOpacity
-//                     style={styles.quickActionButton}
-//                     onPress={() => handleQuickAction('/main/contribution')}
-//                   >
-//                     <MaterialCommunityIcons name="hand-heart-outline" size={24} color="#000" />
-//                     <Text style={styles.quickActionText}>
-//                       {labels[language].payTithe}
-//                     </Text>
-//                   </TouchableOpacity>
-//                   <TouchableOpacity
-//                     style={styles.quickActionButton}
-//                     onPress={() => handleQuickAction('')}
-//                   >
-//                     <MaterialCommunityIcons name="book-open-page-variant" size={24} color="#000" />
-//                     <Text style={styles.quickActionText}>
-//                       {labels[language].donation}
-//                     </Text>
+//       {/* Main Content */}
+//       {loading ? (
+//         <FullPageSkeleton />
+//       ) : (
+//         <Animated.View
+//           style={[
+//             styles.container,
+//             { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
+//           ]}
+//         >
+//           <ScrollView
+//             showsVerticalScrollIndicator={false}
+//             contentContainerStyle={[
+//               styles.scrollContent,
+//               { paddingBottom: Platform.OS === 'android' ? 80 : 20 },
+//             ]}
+//             refreshControl={
+//               <RefreshControl
+//                 refreshing={refreshing}
+//                 onRefresh={onRefresh}
+//                 colors={[GOLD]}
+//                 tintColor={GOLD}
+//               />
+//             }
+//           >
+//             {/* Balance Card */}
+//             <View style={styles.section}>
+//               <View style={styles.balanceCard}>
+//                 <View style={styles.balanceHeader}>
+//                   <Text style={styles.currency}>TZS</Text>
+//                   <TouchableOpacity onPress={toggleBalance}>
+//                     <Ionicons
+//                       name={showBalance ? 'eye-off-outline' : 'eye-outline'}
+//                       size={22}
+//                       color="#fff"
+//                     />
 //                   </TouchableOpacity>
 //                 </View>
+//                 <Animated.Text style={[styles.balance, { opacity: balanceAnim }]}>
+//                   {showBalance ? balance : '**********'}
+//                 </Animated.Text>
+//                 <Text style={styles.balanceText}>Balance</Text>
+//                 <View style={styles.actionRow}>
+//                   {[
+//                     { icon: 'add', label: 'Add Fund' },
+//                     { icon: 'card-outline', label: 'Withdraw' },
+//                     { icon: 'send-outline', label: 'Transfer' },
+//                   ].map((a, i) => (
+//                     <TouchableOpacity
+//                       key={i}
+//                       style={styles.actionBtn}
+//                       onPress={() => openWalletModal(a.label)}
+//                     >
+//                       <Ionicons name={a.icon} size={20} color="#fff" />
+//                       <Text style={styles.actionBtnText}>{a.label}</Text>
+//                     </TouchableOpacity>
+//                   ))}
+//                 </View>
 //               </View>
+//             </View>
 
-//               <View style={styles.section}>
-//                 <Text style={styles.sectionTitle}>{labels[language].sermons}</Text>
-//                 {loadingSermons ? (
-//                   <SermonsSkeleton />
-//                 ) : selectedCommunityId && sermons.length > 0 ? (
-//                   <ScrollView
-//                     horizontal
-//                     showsHorizontalScrollIndicator={false}
-//                     contentContainerStyle={{ paddingHorizontal: 16, marginTop: 8 }}
+//             {/* Quick Actions */}
+//             <View style={styles.section}>
+//               <Text style={styles.sectionTitle}>Quick Actions</Text>
+//               <View style={styles.quickActionsContainer}>
+//                 {[
+//                   {
+//                     icon: (
+//                       <MaterialCommunityIcons
+//                         name="hand-heart-outline"
+//                         size={24}
+//                         color="#000"
+//                       />
+//                     ),
+//                     label: 'Offering',
+//                   },
+//                   {
+//                     icon: <Ionicons name="card-outline" size={24} color="#000" />,
+//                     label: 'Pay Tithe',
+//                   },
+//                   {
+//                     icon: <Ionicons name="gift-outline" size={24} color="#000" />,
+//                     label: 'Donation',
+//                   },
+//                 ].map((a, i) => (
+//                   <TouchableOpacity
+//                     key={i}
+//                     style={styles.quickActionButton}
+//                     onPress={() => handleRedirect(a.label)}
 //                   >
-//                     {sermons.map((sermon, index) => (
-//                       <Animated.View
-//                         key={sermon.id}
-//                         style={{
-//                           opacity: sermonAnims.current[index]?.fade || 0,
-//                           transform: [{ translateX: sermonAnims.current[index]?.slide || 30 }],
-//                         }}
-//                       >
-//                         <TouchableOpacity
-//                           style={styles.sermonCard}
-//                           activeOpacity={0.8}
-//                           onPress={() =>
-//                             router.push({
-//                               pathname: '/sermon',
-//                               params: { id: sermon.id },
-//                             })
-//                           }
-//                         >
-//                           <Image
-//                             source={{ uri: sermon.imageUrl }}
-//                             style={styles.sermonImage}
-//                             resizeMode="cover"
-//                             onError={(e) => console.log(`Sermon image error (${sermon.title}):`, e.nativeEvent.error)}
-//                           />
-//                           <View style={styles.sermonOverlay}>
-//                             <Text style={styles.sermonTitle}>{sermon.title}</Text>
-//                             <Text style={styles.sermonDescription} numberOfLines={2}>{sermon.description}</Text>
-//                           </View>
-//                         </TouchableOpacity>
-//                       </Animated.View>
-//                     ))}
-//                   </ScrollView>
-//                 ) : (
-//                   <Text style={{ textAlign: 'center', fontFamily: 'GothamRegular' }}>
-//                     {selectedCommunityId
-//                       ? language === 'sw' ? 'Hakuna mahubiri yanayopatikana.' : 'Looks like there are no sermons yet.'
-//                       : labels[language].noCommunityMessage}
-//                   </Text>
-//                 )}
+//                     {a.icon}
+//                     <Text style={styles.quickActionText}>{a.label}</Text>
+//                   </TouchableOpacity>
+//                 ))}
 //               </View>
+//             </View>
 
-//               <View style={[styles.section, { paddingBottom: 20 }]}>
-//                 <Text style={styles.sectionTitle}>{labels[language].events}</Text>
-//                 {loadingEvents ? (
-//                   <EventsSkeleton />
-//                 ) : selectedCommunityId && events.length > 0 ? (
-//                   <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
-//                     {events.map((event, index) => (
-//                       <Animated.View
-//                         key={event.id}
-//                         style={{
-//                           opacity: eventAnims.current[index]?.fade || 0,
-//                           transform: [{ translateY: eventAnims.current[index]?.slide || 30 }],
-//                         }}
-//                       >
+//             {/* Church Activities */}
+//             <View style={styles.section}>
+//               <Text style={styles.sectionTitle}>Church Activities</Text>
+//               {[
+//                 {
+//                   id: '1',
+//                   title: 'Sunday Service',
+//                   time: 'Sep 29, 9:00 AM',
+//                   action: 'View activity',
+//                   image: FALLBACK_IMAGE,
+//                 },
+//                 {
+//                   id: '2',
+//                   title: 'Youth Ministry Fundraiser',
+//                   sub: 'Community Campaign: TZS 25,000 of 1 Billion raised',
+//                   action: 'Contribute',
+//                 },
+//               ].map((act, i) => (
+//                 <Animated.View
+//                   key={act.id}
+//                   style={{
+//                     opacity: cardAnims[i]?.fade || 0,
+//                     transform: [{ translateY: cardAnims[i]?.slide || 30 }],
+//                   }}
+//                 >
+//                   <TouchableOpacity
+//                     style={[
+//                       styles.eventCardVertical,
+//                       act.id === '2' && styles.announcementCard,
+//                     ]}
+//                     onPress={() => handleRedirect(act.title)}
+//                   >
+//                     {act.image && (
+//                       <Image
+//                         source={{ uri: act.image }}
+//                         style={styles.eventImageVertical}
+//                         resizeMode="cover"
+//                       />
+//                     )}
+//                     <View style={styles.eventInfoVertical}>
+//                       <Text style={styles.eventName}>{act.title}</Text>
+//                       <Text style={styles.eventTime}>{act.time || act.sub}</Text>
+//                       {act.id !== '2' && (
 //                         <TouchableOpacity
-//                           style={styles.eventCardVertical}
-//                           activeOpacity={0.8}
+//                           style={styles.calendarBtn}
 //                           onPress={() =>
-//                             router.push({
-//                               pathname: '/EventDetailScreen',
-//                               params: { id: event.id },
-//                             })
+//                             handleRedirect(
+//                               act.action === 'Contribute'
+//                                 ? 'main/contribution'
+//                                 : act.title
+//                             )
 //                           }
 //                         >
-//                           <Image
-//                             source={{ uri: event.imageUrl }}
-//                             style={styles.eventImageVertical}
-//                             resizeMode="cover"
-//                             onError={(e) => console.log(`Event image error (${event.name || 'Unnamed'}):`, e.nativeEvent.error)}
-//                           />
-//                           <View style={styles.eventInfoVertical}>
-//                             <Text style={styles.eventName}>{event.name || 'Unnamed Event'}</Text>
-//                             <Text style={styles.eventTime}>
-//                               {event.eventDate
-//                                 ? new Date(event.eventDate).toLocaleString(undefined, {
-//                                     weekday: 'short',
-//                                     month: 'short',
-//                                     day: 'numeric',
-//                                     hour: '2-digit',
-//                                     minute: '2-digit',
-//                                     hour12: true,
-//                                   })
-//                                 : 'Time not specified'}
-//                             </Text>
-//                             <Text style={styles.eventLocation}>
-//                               {[
-//                                 event.street,
-//                                 event.district,
-//                                 event.region,
-//                               ]
-//                                 .filter(Boolean)
-//                                 .join(', ') || 'No location'}
-//                             </Text>
-//                             <Text style={styles.eventDescription} numberOfLines={2}>{event.description || ''}</Text>
-//                           </View>
+//                           <Text style={styles.calendarText}>{act.action}</Text>
 //                         </TouchableOpacity>
-//                       </Animated.View>
-//                     ))}
-//                   </View>
-//                 ) : (
-//                   <Text style={{ textAlign: 'center', fontFamily: 'GothamRegular' }}>
-//                     {selectedCommunityId
-//                       ? language === 'sw' ? 'Hakuna matukio yanayopatikana.' : 'No events yet.'
-//                       : labels[language].noCommunityMessage}
+//                       )}
+//                     </View>
+//                   </TouchableOpacity>
+//                 </Animated.View>
+//               ))}
+//             </View>
+
+//             {/* Upcoming Events */}
+//             <View style={styles.section}>
+//               <Text style={styles.sectionTitle}>Upcoming Events</Text>
+//               {events.length === 0 ? (
+//                 <View style={styles.emptyContainer}>
+//                   <Ionicons name="calendar-outline" size={48} color="#FF8C00" />
+//                   <Text style={styles.emptyTitle}>No upcoming events</Text>
+//                   <Text style={styles.emptySubtitle}>
+//                     Join a community to discover fellowships, worship nights, and special services near you.
 //                   </Text>
+//                 </View>
+//               ) : (
+//                 events.map((ev, i) => (
+//                   <Animated.View
+//                     key={ev.id}
+//                     style={{
+//                       opacity: eventAnims[i]?.fade || 0,
+//                       transform: [{ translateY: eventAnims[i]?.slide || 30 }],
+//                     }}
+//                   >
+//                     <TouchableOpacity
+//                       style={styles.eventCardVertical}
+//                       onPress={() => goToEventDetail(ev.id)}
+//                     >
+//                       <View style={{ position: 'relative' }}>
+//                         <Image
+//                           source={{ uri: ev.image }}
+//                           style={styles.eventImageVertical}
+//                           resizeMode="cover"
+//                         />
+//                         <View style={styles.dateOverlay}>
+//                           <Text style={styles.dateOverlayText}>
+//                             {ev.day} {ev.month}
+//                           </Text>
+//                         </View>
+//                       </View>
+//                       <View style={styles.eventInfoVertical}>
+//                         <Text style={styles.eventName}>{ev.title}</Text>
+//                         <Text style={styles.eventTime}>{ev.time}</Text>
+//                         <Text style={styles.eventLocation}>{ev.location}</Text>
+//                       </View>
+//                     </TouchableOpacity>
+//                   </Animated.View>
+//                 ))
+//               )}
+//             </View>
+
+//             {/* Offerings History */}
+//             <View style={[styles.section, { paddingBottom: 20 }]}>
+//               <Text style={styles.sectionTitle}>Offerings History</Text>
+//               {transactions.length === 0 ? (
+//                 <View style={styles.emptyContainer}>
+//                   <Ionicons name="wallet-outline" size={48} color="#FF8C00" />
+//                   <Text style={styles.emptyTitle}>No transactions yet</Text>
+//                   <Text style={styles.emptySubtitle}>
+//                     Your contributions will appear here once made.
+//                   </Text>
+//                 </View>
+//               ) : (
+//                 transactions.map((tx, i) => (
+//                   <Animated.View
+//                     key={tx.id}
+//                     style={{
+//                       opacity: historyAnims[i]?.fade || 0,
+//                       transform: [{ translateY: historyAnims[i]?.slide || 30 }],
+//                     }}
+//                   >
+//                     <TouchableOpacity
+//                       style={styles.historyRow}
+//                       onPress={() => {
+//                         setSelectedTxn(tx);
+//                         openTxnSheet();
+//                       }}
+//                     >
+//                       <Ionicons name="repeat-outline" size={20} color="#333" />
+//                       <View style={styles.historyContent}>
+//                         <Text style={styles.historyAmount}>
+//                           TZS {tx.amount.toLocaleString()}
+//                         </Text>
+//                         <Text style={styles.historyType}>{tx.purpose}</Text>
+//                       </View>
+//                       <Ionicons
+//                         name="chevron-forward-outline"
+//                         size={20}
+//                         color="#333"
+//                       />
+//                     </TouchableOpacity>
+//                   </Animated.View>
+//                 ))
+//               )}
+//             </View>
+//           </ScrollView>
+//         </Animated.View>
+//       )}
+
+//       {/* Notification */}
+//       {notification.visible && (
+//         <View
+//           style={[
+//             styles.notificationContainer,
+//             notification.type === 'success'
+//               ? styles.notificationSuccess
+//               : styles.notificationError,
+//           ]}
+//         >
+//           <Text style={styles.notificationText}>{notification.message}</Text>
+//         </View>
+//       )}
+
+//       {/* Wallet Modal */}
+//       <Modal visible={showWalletModal} transparent onRequestClose={closeModal}>
+//         <TouchableWithoutFeedback onPress={closeModal}>
+//           <View style={sheetStyles.modalOverlay}>
+//             <TouchableWithoutFeedback>
+//               <Animated.View
+//                 style={[
+//                   sheetStyles.sheetContainer,
+//                   { transform: [{ translateY: sheetAnim }] },
+//                 ]}
+//                 {...panResponder.panHandlers}
+//               >
+//                 <View style={sheetStyles.sheetHandle} />
+//                 <Text style={sheetStyles.sheetTitle}>{selectedAction}</Text>
+
+//                 <Text style={sheetStyles.label}>Amount (TZS)</Text>
+//                 <View style={sheetStyles.amountBox}>
+//                   <Text style={sheetStyles.currency}>TZS</Text>
+//                   <TextInput
+//                     style={sheetStyles.amountInput}
+//                     value={amount}
+//                     onChangeText={handleAmountChange}
+//                     keyboardType="numeric"
+//                     placeholder="Enter amount"
+//                     placeholderTextColor="#999"
+//                     returnKeyType="done"
+//                     onSubmitEditing={Keyboard.dismiss}
+//                   />
+//                 </View>
+
+//                 <Text style={sheetStyles.label}>Payment Method</Text>
+//                 <View style={sheetStyles.paymentMethodRow}>
+//                   {['Mobile money', 'Card payment'].map((m) => (
+//                     <TouchableOpacity
+//                       key={m}
+//                       style={[
+//                         sheetStyles.methodBtn,
+//                         paymentMethod === m && sheetStyles.methodBtnActive,
+//                       ]}
+//                       onPress={() => setPaymentMethod(m)}
+//                     >
+//                       <Text
+//                         style={[
+//                           sheetStyles.methodText,
+//                           paymentMethod === m && sheetStyles.methodTextActive,
+//                         ]}
+//                       >
+//                         {m === 'Mobile money' ? 'Mobile Money' : 'Card'}
+//                       </Text>
+//                     </TouchableOpacity>
+//                   ))}
+//                 </View>
+
+//                 {paymentMethod === 'Mobile money' && (
+//                   <>
+//                     <Text style={sheetStyles.label}>Mobile Network</Text>
+//                     <ScrollView
+//                       horizontal
+//                       showsHorizontalScrollIndicator={false}
+//                       style={sheetStyles.networkScroll}
+//                     >
+//                       {mobileNetworks.map((n) => (
+//                         <TouchableOpacity
+//                           key={n.name}
+//                           style={[
+//                             sheetStyles.networkBtn,
+//                             selectedNetwork === n.name && sheetStyles.networkBtnActive,
+//                           ]}
+//                           onPress={() => setSelectedNetwork(n.name)}
+//                         >
+//                           <Image source={{ uri: n.logo }} style={sheetStyles.networkLogo} />
+//                         </TouchableOpacity>
+//                       ))}
+//                     </ScrollView>
+
+//                     <Text style={sheetStyles.label}>Phone Number</Text>
+//                     <TextInput
+//                       style={sheetStyles.textInput}
+//                       value={mobileNumber}
+//                       onChangeText={handlePhoneChange}
+//                       placeholder="Enter phone number"
+//                       keyboardType="phone-pad"
+//                       placeholderTextColor="#999"
+//                       returnKeyType="done"
+//                       onSubmitEditing={Keyboard.dismiss}
+//                     />
+//                   </>
 //                 )}
-//               </View>
-//             </ScrollView>
-//           </Animated.View>
-//         )}
-//       </View>
-//     </SafeAreaView>
+
+//                 <TouchableOpacity
+//                   style={[
+//                     sheetStyles.submitBtn,
+//                     loadingSubmit && sheetStyles.submitBtnDisabled,
+//                   ]}
+//                   onPress={handleSubmit}
+//                   disabled={loadingSubmit}
+//                 >
+//                   <Text style={sheetStyles.submitText}>
+//                     {loadingSubmit ? 'Processing...' : `Confirm ${selectedAction}`}
+//                   </Text>
+//                 </TouchableOpacity>
+//               </Animated.View>
+//             </TouchableWithoutFeedback>
+//           </View>
+//         </TouchableWithoutFeedback>
+//       </Modal>
+
+//       {/* Transaction Detail */}
+//       <Modal visible={!!selectedTxn} transparent onRequestClose={closeTxnSheet}>
+//         <TouchableWithoutFeedback onPress={closeTxnSheet}>
+//           <View style={sheetStyles.modalOverlay}>
+//             <TouchableWithoutFeedback>
+//               <Animated.View
+//                 style={[
+//                   sheetStyles.sheetContainer,
+//                   { transform: [{ translateY: txnSheetAnim }] },
+//                 ]}
+//                 {...txnPan.panHandlers}
+//               >
+//                 <View style={sheetStyles.sheetHandle} />
+//                 <Text style={sheetStyles.sheetTitle}>Transaction Details</Text>
+
+//                 {selectedTxn && (
+//                   <>
+//                     <View style={sheetStyles.detailBox}>
+//                       <Text style={sheetStyles.modalLabel}>Name</Text>
+//                       <Text style={sheetStyles.modalText}>{selectedTxn.userName}</Text>
+//                     </View>
+
+//                     <View style={sheetStyles.detailBox}>
+//                       <Text style={sheetStyles.modalLabel}>Amount</Text>
+//                       <Text style={[sheetStyles.modalText, { color: '#0a8a00' }]}>
+//                         + TZS {selectedTxn.amount.toLocaleString()}
+//                       </Text>
+//                     </View>
+
+//                     <View style={sheetStyles.detailBox}>
+//                       <Text style={sheetStyles.modalLabel}>Status</Text>
+//                       <Text style={sheetStyles.modalText}>{selectedTxn.status}</Text>
+//                     </View>
+
+//                     <View style={sheetStyles.detailBox}>
+//                       <Text style={sheetStyles.modalLabel}>Date</Text>
+//                       <Text style={sheetStyles.modalText}>{selectedTxn.dateTime}</Text>
+//                     </View>
+
+//                     <View style={sheetStyles.detailBox}>
+//                       <Text style={sheetStyles.modalLabel}>Purpose</Text>
+//                       <Text style={sheetStyles.modalText}>{selectedTxn.purpose}</Text>
+//                     </View>
+//                   </>
+//                 )}
+//               </Animated.View>
+//             </TouchableWithoutFeedback>
+//           </View>
+//         </TouchableWithoutFeedback>
+//       </Modal>
+//     </View>
 //   );
 // }
 
+// /* -------------------------------------------------------------
+//    Styles
+// ------------------------------------------------------------- */
 // const styles = StyleSheet.create({
-//   container: { 
-//     flex: 1, 
-//     backgroundColor: '#fff' 
-//   },
+//   container: { flex: 1, backgroundColor: '#fff' },
 //   fixedHeader: {
 //     backgroundColor: '#fff',
 //     paddingHorizontal: 16,
+//     paddingVertical: Platform.OS === 'android' ? 25 : -10,
 //     paddingBottom: 8,
 //     position: 'absolute',
 //     top: 0,
@@ -1202,340 +1113,90 @@
 //     right: 0,
 //     zIndex: 10,
 //   },
-//   navBar: { 
-//     flexDirection: 'row', 
-//     justifyContent: 'space-between', 
-//     alignItems: 'center' 
+//   navBar: {
+//     flexDirection: 'row',
+//     justifyContent: 'space-between',
+//     alignItems: 'center',
 //   },
-//   tabs: { 
-//     flexDirection: 'row', 
-//     alignItems: 'center' 
+//   tabs: { flexDirection: 'row', alignItems: 'center' },
+//   tabActive: {
+//     fontSize: 14,
+//     color: '#000000',
+//     fontFamily: 'GothamRegular',
+//     marginLeft: 8,
 //   },
-//   tabText: { 
-//     fontSize: 14, 
-//     marginRight: 4, 
-//     fontFamily: 'GothamBold' 
+//   icons: { flexDirection: 'row', alignItems: 'center' },
+//   iconTouchable: { padding: 4, borderRadius: 6 },
+//   greetingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+//   greetingText: {
+//     fontSize: 12,
+//     color: GOLD,
+//     marginLeft: 6,
+//     fontFamily: 'GothamBold',
 //   },
-//   tabActive: { 
-//     color: GOLD 
+//   profileContainer: { marginRight: 8 },
+//   avatar: {
+//     width: 45,
+//     height: 45,
+//     borderRadius: 22.5,
+//     borderWidth: 1.5,
+//     borderColor: GOLD,
+//     resizeMode: 'cover',
 //   },
-//   icons: { 
-//     flexDirection: 'row', 
-//     alignItems: 'center' 
-//   },
-//   iconTouchable: { 
-//     marginRight: 12, 
-//     padding: 4, 
-//     borderRadius: 6 
-//   },
-//   greetingRow: { 
-//     flexDirection: 'row', 
-//     alignItems: 'center', 
-//     marginTop: 6 
-//   },
-//   greetingText: { 
-//     fontSize: 12, 
-//     color: '#E18731', 
-//     marginLeft: 6, 
-//     fontFamily: 'GothamBold' 
-//   },
-//   profileDropdownContainer: { 
-//     flexDirection: 'row', 
-//     alignItems: 'center' 
-//   },
-//   dropdownToggle: { 
-//     flexDirection: 'row', 
-//     alignItems: 'center', 
-//     marginLeft: 6, 
-//     paddingHorizontal: 8, 
-//     paddingVertical: 4, 
-//     borderWidth: 1, 
-//     borderColor: GOLD, 
-//     borderRadius: 6 
-//   },
-//   dropdownText: { 
-//     fontSize: 12, 
-//     color: GOLD, 
-//     marginRight: 4, 
-//     fontFamily: 'GothamBold' 
-//   },
-//   modalOverlay: { 
-//     flex: 1, 
-//     backgroundColor: 'rgba(0,0,0,0.3)' 
-//   },
-//   dropdownListContainer: { 
-//     position: 'absolute', 
-//     top: 110, 
-//     right: 16, 
-//     width: 200, 
-//     backgroundColor: '#fff', 
-//     borderRadius: 8, 
-//     maxHeight: 250, 
-//     shadowColor: '#000', 
-//     shadowOffset: { width: 0, height: 6 }, 
-//     shadowOpacity: 0.15, 
-//     shadowRadius: 10, 
-//     elevation: 10 
-//   },
-//   dropdownItem: { 
-//     paddingVertical: 12, 
-//     paddingHorizontal: 16 
-//   },
-//   dropdownItemSelected: { 
-//     backgroundColor: GOLD 
-//   },
-//   dropdownItemText: { 
-//     fontSize: 14, 
-//     color: '#222', 
-//     fontFamily: 'GothamRegular' 
-//   },
-//   dropdownItemTextSelected: { 
-//     color: '#FFFFFF', 
-//     fontFamily: 'GothamBold' 
-//   },
+
 //   scrollContent: {
 //     backgroundColor: '#fff',
 //     minHeight: height + 100,
-//     paddingTop: 60,
+//     paddingTop: Platform.OS === 'android' ? 105 : 78,
 //   },
-//   section: { 
-//     marginBottom: 20,
-//     backgroundColor: '#fff' 
-//   },
-//   sectionTitle: { 
-//     fontSize: 15, 
-//     color: '#222', 
-//     paddingHorizontal: 16, 
-//     fontFamily: 'GothamBold' 
-//   },
-//   scriptureContainer: { 
-//     flexDirection: 'row', 
-//     marginHorizontal: 16, 
-//     alignItems: 'center', 
-//     paddingVertical: 10,
-//   },
-//   shadowWrapper: {
-//     shadowColor: '#000',
-//     shadowOffset: { width: 0, height: 4 },
-//     shadowOpacity: 0.3,
-//     shadowRadius: 4.65,
-//     elevation: 8,
-//     backgroundColor: '#fff',
-//     borderRadius: 8,
-//   },
-//   smallImageContainer: { 
-//     width: 60, 
-//     height: 250, 
-//     borderRadius: 10, 
-//     overflow: 'hidden', 
-//     marginRight: 12 
-//   },
-//   smallImageItem: { 
-//     width: 60, 
-//     height: 250, 
-//     position: 'relative', 
-//     justifyContent: 'center', 
-//     alignItems: 'center' 
-//   },
-//   smallImage: { 
-//     width: '100%', 
-//     height: '100%', 
-//     position: 'absolute' 
-//   },
-//   smallImageOverlay: { 
-//     ...StyleSheet.absoluteFillObject, 
-//     backgroundColor: 'rgba(0,0,0,0.6)', 
-//     borderRadius: 10, 
-//     justifyContent: 'center', 
-//     alignItems: 'center' 
-//   },
-//   smallVerseText: {
-//     position: 'absolute',
-//     top: '50%',
-//     left: '50%',
-//     transform: [{ translateX: -100 }, { translateY: -25 }, { rotate: '-90deg' }],
-//     color: '#fff',
-//     fontSize: 20,
-//     fontWeight: '900',
-//     textAlign: 'center',
-//     width: 230,
-//     height: 50,
-//     includeFontPadding: false,
-//     textTransform: 'uppercase',
+//   section: { marginBottom: 18, backgroundColor: '#fff' },
+//   sectionTitle: {
+//     fontSize: 15,
+//     color: '#222',
+//     paddingHorizontal: 14,
 //     fontFamily: 'GothamBold',
+//     paddingBottom: 6,
 //   },
-//   wordCard: { 
-//     flex: 1, 
-//     height: 250, 
-//     overflow: 'hidden', 
-//     backgroundColor: '#fff', 
-//     position: 'relative' 
-//   },
-//   wordImage: { 
-//     width: '100%', 
-//     height: '100%', 
-//     borderRadius: 10, 
-//     position: 'absolute', 
-//     top: 0, 
-//     left: 0 
-//   },
-//   wordOverlay: { 
-//     ...StyleSheet.absoluteFillObject, 
-//     backgroundColor: 'rgba(0,0,0,0.4)', 
-//     borderRadius: 10, 
-//     justifyContent: 'center', 
-//     alignItems: 'center'
-//   },
-//   wordContent: { 
-//     flex: 1, 
-//     justifyContent: 'center', 
-//     alignItems: 'center', 
-//     padding: 15, 
-//     position: 'relative' 
-//   },
-//   verseText: { 
-//     color: '#fff', 
-//     fontSize: 15, 
-//     lineHeight: 24, 
-//     textAlign: 'center', 
-//     fontFamily: 'GothamMedium', 
-//     fontWeight: '500' 
-//   },
-//   noCommunityMessage: {
-//     fontSize: 12,
-//     color: '#444', // softer than black, better readability
-//     textAlign: 'center',
-//     lineHeight: 30,
-//     marginHorizontal: 20,
-//     marginTop: 40,
-//     fontFamily: 'GothamMedium',
-//     backgroundColor: '#F9F9F9', // subtle background highlight
-//     padding: 14,
+//   balanceCard: {
+//     backgroundColor: GOLD,
 //     borderRadius: 10,
-//     borderWidth: 1,
-//     borderColor: '#EEE',
-//     shadowColor: '#EEE',
-//     shadowOpacity: 0.05,
-//     shadowOffset: { width: 0, height: 2 },
-//     shadowRadius: 4,
-//     elevation: 2, // Android shadow
+//     padding: 15,
+//     marginHorizontal: 16,
 //   },
-//   verseReference: {
+//   balanceHeader: {
+//     flexDirection: 'row',
+//     justifyContent: 'space-between',
+//     alignItems: 'center',
+//   },
+//   currency: { color: '#fff', fontSize: 14, fontFamily: 'GothamBold' },
+//   balance: {
 //     color: '#fff',
-//     fontSize: 13,
-//     marginTop: 8,
+//     fontSize: 28,
+//     fontFamily: 'GothamBold',
 //     textAlign: 'center',
-//     fontFamily: 'GothamBold',
+//     marginVertical: 10,
 //   },
-//   sermonCard: { 
-//     width: 110, 
-//     height: 80, 
-//     borderRadius: 12, 
-//     marginRight: 16, 
-//     overflow: 'hidden', 
-//   },
-//   sermonImage: { 
-//     width: '100%', 
-//     height: '100%', 
-//     position: 'absolute' 
-//   },
-//   sermonOverlay: { 
-//     flex: 3, 
-//     backgroundColor: 'rgba(0,0,0,0.5)', 
-//     justifyContent: 'center', 
-//     paddingHorizontal: 6, 
-//     paddingBottom: 6 
-//   },
-//   sermonTitle: { 
-//     color: '#fff', 
-//     fontSize: 11, 
-//     fontWeight: '500',
-//     textAlign: 'center', 
-//     fontFamily: 'GothamBold',
-//   },
-//   sermonDescription: { 
-//     color: '#fff', 
-//     fontSize: 9, 
-//     marginTop: 2, 
-//     fontFamily: 'GothamBold' 
-//   },
-//   eventCardVertical: { 
-//     flexDirection: 'row', 
-//     alignItems: 'center', 
-//     backgroundColor: '#fff', 
-//     borderRadius: 8, 
-//     padding: 8, 
-//     marginBottom: 8, 
-//   },
-//   eventImageVertical: { 
-//     width: 110, 
-//     height: 80, 
-//     borderRadius: 8, 
-//     marginRight: 12, 
-//     backgroundColor: '#eee' 
-//   },
-//   eventInfoVertical: { 
-//     flex: 1, 
-//     paddingHorizontal: 12, 
-//     paddingVertical: 5, 
-//     justifyContent: 'center' 
-//   },
-//   eventName: { 
-//     fontSize: 13, 
-//     color: '#222', 
-//     fontFamily: 'GothamBold' 
-//   },
-//   eventTime: { 
-//     fontSize: 12, 
-//     color: GOLD, 
-//     marginTop: 2, 
-//     fontFamily: 'GothamBold' 
-//   },
-//   eventLocation: { 
-//     fontSize: 11, 
-//     color: '#666', 
-//     marginTop: 2, 
-//     fontFamily: 'GothamRegular' 
-//   },
-//   eventDescription: {
-//     fontSize: 11,
-//     color: '#666',
-//     marginTop: 2,
+//   balanceText: {
+//     color: '#fff',
+//     fontSize: 14,
 //     fontFamily: 'GothamRegular',
+//     textAlign: 'center',
+//     marginBottom: 15,
 //   },
-//   actionButtons: { 
-//     position: 'absolute', 
-//     bottom: 10, 
-//     left: 10, 
-//     right: 10, 
-//     flexDirection: 'row', 
-//     justifyContent: 'space-between', 
-//     alignItems: 'center' 
+//   actionRow: { flexDirection: 'row', justifyContent: 'space-between' },
+//   actionBtn: {
+//     flex: 1,
+//     alignItems: 'center',
+//     marginHorizontal: 5,
+//     paddingVertical: 10,
+//     borderRadius: 8,
+//     backgroundColor: 'rgba(255,255,255,0.3)',
 //   },
-//   navButton: { 
-//     backgroundColor: 'rgba(0,0,0,0.5)', 
-//     borderRadius: 20, 
-//     padding: 5 
-//   },
-//   socialButtons: { 
-//     flexDirection: 'row', 
-//     justifyContent: 'center', 
-//     flex: 1, 
-//     alignItems: 'center' 
-//   },
-//   socialButtonContainer: { 
-//     flexDirection: 'row', 
-//     alignItems: 'center', 
-//     marginHorizontal: 5 
-//   },
-//   socialButton: { 
-//     padding: 5 
-//   },
-//   likeCount: { 
-//     color: '#fff', 
-//     fontSize: 12, 
-//     marginLeft: 5, 
-//     fontFamily: 'GothamRegular' 
+//   actionBtnText: {
+//     color: '#fff',
+//     fontSize: 12,
+//     marginTop: 5,
+//     fontFamily: 'GothamMedium',
 //   },
 //   quickActionsContainer: {
 //     flexDirection: 'row',
@@ -1548,7 +1209,7 @@
 //     width: '30%',
 //     backgroundColor: '#fff',
 //     borderWidth: 1,
-//     borderColor: '#E18731',
+//     borderColor: GOLD,
 //     borderRadius: 8,
 //     padding: 6,
 //     alignItems: 'center',
@@ -1561,12 +1222,249 @@
 //     fontFamily: 'GothamRegular',
 //     marginTop: 4,
 //   },
+//   eventCardVertical: {
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     backgroundColor: '#fff',
+//     borderRadius: 8,
+//     padding: 8,
+//     marginHorizontal: 16,
+//     marginBottom: 8,
+//   },
+//   announcementCard: {
+//     shadowColor: '#000',
+//     shadowOffset: { width: 0, height: 2 },
+//     shadowOpacity: 0.05,
+//     shadowRadius: 4,
+//     elevation: 2,
+//     borderWidth: 1,
+//     borderColor: '#EEE',
+//   },
+//   eventImageVertical: {
+//     width: 110,
+//     height: 80,
+//     borderRadius: 8,
+//     marginRight: 12,
+//     backgroundColor: '#eee',
+//   },
+//   eventInfoVertical: {
+//     flex: 1,
+//     paddingHorizontal: 12,
+//     paddingVertical: 5,
+//     justifyContent: 'center',
+//   },
+//   eventName: { fontSize: 13, color: '#222', fontFamily: 'GothamBold' },
+//   eventTime: { fontSize: 12, color: GOLD, marginTop: 2, fontFamily: 'GothamRegular' },
+//   eventLocation: { fontSize: 11, color: '#666', marginTop: 2, fontFamily: 'GothamRegular' },
+//   calendarBtn: {
+//     marginTop: 5,
+//     backgroundColor: GOLD,
+//     borderRadius: 5,
+//     paddingVertical: 5,
+//     paddingHorizontal: 10,
+//     alignSelf: 'flex-start',
+//   },
+//   calendarText: { color: '#fff', fontSize: 12, fontFamily: 'GothamRegular' },
+//   historyRow: {
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     backgroundColor: '#fff',
+//     borderRadius: 8,
+//     padding: 15,
+//     marginHorizontal: 16,
+//     marginBottom: 8,
+//     shadowColor: '#000',
+//     shadowOffset: { width: 0, height: 4 },
+//     shadowOpacity: 0.15,
+//     shadowRadius: 4.65,
+//     elevation: 4,
+//   },
+//   historyContent: { marginLeft: 10, flex: 1 },
+//   historyAmount: { fontSize: 14, color: GOLD, fontFamily: 'GothamBold' },
+//   historyType: { fontSize: 14, color: '#333', fontFamily: 'GothamRegular' },
+//   dateOverlay: {
+//     position: 'absolute',
+//     bottom: 0,
+//     left: 0,
+//     backgroundColor: 'rgba(0,0,0,0.6)',
+//     paddingHorizontal: 6,
+//     paddingVertical: 2,
+//     borderBottomLeftRadius: 8,
+//     borderTopRightRadius: 8,
+//   },
+//   dateOverlayText: { color: '#fff', fontSize: 10, fontFamily: 'GothamRegular' },
+
+//   emptyContainer: {
+//     alignItems: 'center',
+//     justifyContent: 'center',
+//     paddingVertical: 30,
+//     paddingHorizontal: 30,
+//   },
+//   emptyTitle: {
+//     marginTop: 12,
+//     fontSize: 15,
+//     fontWeight: '600',
+//     color: '#FF8C00',
+//     fontFamily: 'GothamBold',
+//   },
+//   emptySubtitle: {
+//     marginTop: 6,
+//     fontSize: 12,
+//     color: '#555',
+//     textAlign: 'center',
+//     fontFamily: 'GothamRegular',
+//   },
+
+//   notificationContainer: {
+//     position: 'absolute',
+//     top: 90,
+//     left: 16,
+//     right: 16,
+//     padding: 12,
+//     borderRadius: 8,
+//     zIndex: 1000,
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     shadowColor: '#000',
+//     shadowOffset: { width: 0, height: 2 },
+//     shadowOpacity: 0.1,
+//     shadowRadius: 4,
+//     elevation: 5,
+//   },
+//   notificationSuccess: { backgroundColor: '#E6FFE6', borderColor: GOLD, borderWidth: 1 },
+//   notificationError: { backgroundColor: '#FFE6E6', borderColor: '#CC0000', borderWidth: 1 },
+//   notificationText: { fontSize: 14, color: '#333', fontFamily: 'GothamRegular', flex: 1 },
+// });
+
+// /* -------------------------------------------------------------
+//    Bottom Sheet Styles
+// ------------------------------------------------------------- */
+// const sheetStyles = StyleSheet.create({
+//   modalOverlay: {
+//     flex: 1,
+//     backgroundColor: 'rgba(0,0,0,0.5)',
+//     justifyContent: 'flex-end',
+//   },
+//   sheetContainer: {
+//     backgroundColor: '#fff',
+//     borderTopLeftRadius: 24,
+//     borderTopRightRadius: 24,
+//     paddingTop: 16,
+//     paddingHorizontal: 20,
+//     paddingBottom: 32,
+//     maxHeight: height * 0.85,
+//     shadowColor: '#000',
+//     shadowOffset: { width: 0, height: -4 },
+//     shadowOpacity: 0.15,
+//     shadowRadius: 12,
+//     elevation: 20,
+//   },
+//   sheetHandle: {
+//     width: 40,
+//     height: 5,
+//     backgroundColor: '#DDD',
+//     borderRadius: 3,
+//     alignSelf: 'center',
+//     marginBottom: 16,
+//   },
+//   sheetTitle: {
+//     fontSize: 19,
+//     fontFamily: 'GothamBold',
+//     color: '#222',
+//     textAlign: 'center',
+//     marginBottom: 16,
+//   },
+//   label: {
+//     fontSize: 14,
+//     fontFamily: 'GothamMedium',
+//     color: '#333',
+//     marginBottom: 6,
+//     marginTop: 8,
+//   },
+//   amountBox: {
+//     borderWidth: 1,
+//     borderColor: GOLD,
+//     borderRadius: 10,
+//     paddingVertical: 14,
+//     paddingHorizontal: 16,
+//     marginBottom: 12,
+//     alignItems: 'center',
+//     backgroundColor: '#fff',
+//     flexDirection: 'row',
+//     justifyContent: 'center',
+//   },
+//   amountInput: {
+//     fontSize: 20,
+//     color: '#000',
+//     fontFamily: 'GothamMedium',
+//     textAlign: 'center',
+//     flex: 1,
+//   },
+//   paymentMethodRow: { flexDirection: 'row', marginBottom: 12, gap: 10 },
+//   methodBtn: {
+//     flex: 1,
+//     paddingVertical: 12,
+//     borderRadius: 10,
+//     backgroundColor: '#FFEFD5',
+//     alignItems: 'center',
+//   },
+//   methodBtnActive: { backgroundColor: GOLD },
+//   methodText: { fontSize: 13, color: '#333', fontFamily: 'GothamMedium' },
+//   methodTextActive: { color: '#fff', fontFamily: 'GothamBold' },
+//   networkScroll: { marginBottom: 8 },
+//   networkBtn: {
+//     padding: 8,
+//     borderWidth: 1,
+//     borderColor: '#fff',
+//     borderRadius: 10,
+//     marginRight: 10,
+//   },
+//   networkBtnActive: { borderColor: GOLD },
+//   networkLogo: { width: 44, height: 44, borderRadius: 8 },
+//   textInput: {
+//     borderWidth: 1,
+//     borderColor: GOLD,
+//     borderRadius: 10,
+//     paddingHorizontal: 14,
+//     paddingVertical: 12,
+//     fontSize: 14,
+//     fontFamily: 'GothamRegular',
+//     backgroundColor: '#fff',
+//     marginBottom: 8,
+//   },
+//   submitBtn: {
+//     backgroundColor: GOLD,
+//     borderRadius: 999,
+//     paddingVertical: 16,
+//     alignItems: 'center',
+//     marginTop: 24,
+//     marginBottom: Platform.OS === 'android' ? 30 : 10,
+//   },
+//   submitBtnDisabled: { opacity: 0.7 },
+//   submitText: { color: '#fff', fontSize: 16, fontFamily: 'GothamBold' },
+
+//   detailBox: {
+//     marginBottom: 12,
+//     backgroundColor: '#FAFAFA',
+//     padding: 12,
+//     borderRadius: 10,
+//     borderLeftWidth: 3,
+//     borderLeftColor: GOLD,
+//   },
+//   modalLabel: { fontWeight: '600', fontSize: 14, marginBottom: 4, color: '#333' },
+//   modalText: { fontSize: 14, color: '#555' },
 // });
 
 
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+// app/main/index1.jsx
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from 'react';
 import {
   Animated,
   Dimensions,
@@ -1578,298 +1476,619 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from "react-native";
+  Modal,
+  TouchableWithoutFeedback,
+  TextInput,
+  PanResponder,
+  Keyboard,
+} from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '../apiConfig';
+import { fetchBase64Image } from '../fetchBase64Image';
 
 const { width, height } = Dimensions.get('window');
 const GOLD = '#E18731';
-const FALLBACK_IMAGE = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
+const FALLBACK_IMAGE =
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb_oySS2-AZYC97VkAwMB1NKY1Wm1qHy_CeQ&s';
 
-// Skeleton Loader component
-const SkeletonLoader = ({ style }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
+const mobileNetworks = [
+  { name: 'HaloPesa', logo: 'https://portal.powertec.com.au/sites/default/files/styles/scale_square/public/2024-01/Viettel_Tanzania_Halotel_logo.png.webp?itok=1EgsL4zb' },
+  { name: 'TigoPesa', logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbiP_Qnuwr0BRypVtoHN3fFKwwxdd89_sqQw&s' },
+  { name: 'Mpesa', logo: 'https://download.logo.wine/logo/Vodacom/Vodacom-Logo.wine.png' },
+  { name: 'AirtelMoney', logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdtdumPWtXlSSZ_nEnxNzl2JLce4N7aPh-Jg&s' },
+];
 
+/* =============================================================
+   SKELETON LOADERS – DEFINED FIRST
+============================================================= */
+const SkeletonPulse = ({ style }) => {
+  const opacity = useRef(new Animated.Value(0.3)).current;
   useEffect(() => {
-    const animation = Animated.loop(
+    const anim = Animated.loop(
       Animated.sequence([
-        Animated.timing(animatedValue, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animatedValue, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
+        Animated.timing(opacity, { toValue: 1, duration: 600, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.3, duration: 600, useNativeDriver: true }),
       ])
     );
-    animation.start();
-    return () => animation.stop();
-  }, [animatedValue]);
-
-  const backgroundColor = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['#e0e0e0', '#f5f5f5'],
-  });
-
-  return <Animated.View style={[style, { backgroundColor }]} />;
+    anim.start();
+    return () => anim.stop();
+  }, [opacity]);
+  return <Animated.View style={[{ opacity }, style, { backgroundColor: '#E1E9EE' }]} />;
 };
 
-// Skeleton for Balance Card
 const BalanceSkeleton = () => (
   <View style={styles.balanceCard}>
-    <SkeletonLoader style={{ width: '30%', height: 14, marginBottom: 10 }} />
-    <SkeletonLoader style={{ width: '60%', height: 32, marginVertical: 10 }} />
-    <SkeletonLoader style={{ width: '20%', height: 12, marginBottom: 15 }} />
+    <SkeletonPulse style={{ width: 60, height: 14, marginBottom: 10 }} />
+    <SkeletonPulse style={{ width: 180, height: 32, marginVertical: 10 }} />
+    <SkeletonPulse style={{ width: 100, height: 12, marginBottom: 15 }} />
     <View style={styles.actionRow}>
-      {[1, 2, 3].map((_, index) => (
-        <SkeletonLoader
-          key={index}
-          style={[styles.actionBtn, { marginHorizontal: 5 }]}
-        />
+      {[1, 2, 3].map((_, i) => (
+        <SkeletonPulse key={i} style={[styles.actionBtn, { marginHorizontal: 5 }]} />
       ))}
     </View>
   </View>
 );
 
-// Skeleton for Quick Actions
 const QuickActionsSkeleton = () => (
   <View style={styles.quickActionsContainer}>
-    {[1, 2, 3].map((_, index) => (
-      <SkeletonLoader
-        key={index}
-        style={[styles.quickActionButton, { marginBottom: 8 }]}
-      />
+    {[1, 2, 3].map((_, i) => (
+      <SkeletonPulse key={i} style={[styles.quickActionButton, { marginBottom: 8 }]} />
     ))}
   </View>
 );
 
-// Skeleton for Church Activities and Events
 const CardSkeleton = () => (
   <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
-    {[1, 2].map((_, index) => (
-      <View key={index} style={styles.eventCardVertical}>
-        <SkeletonLoader style={[styles.eventImageVertical, { marginRight: 12 }]} />
+    {[1, 2].map((_, i) => (
+      <View key={i} style={styles.eventCardVertical}>
+        <SkeletonPulse style={[styles.eventImageVertical, { marginRight: 12 }]} />
         <View style={styles.eventInfoVertical}>
-          <SkeletonLoader style={{ width: '80%', height: 16, marginBottom: 6 }} />
-          <SkeletonLoader style={{ width: '60%', height: 14, marginBottom: 4 }} />
-          <SkeletonLoader style={{ width: '70%', height: 12 }} />
+          <SkeletonPulse style={{ width: '80%', height: 16, marginBottom: 6 }} />
+          <SkeletonPulse style={{ width: '60%', height: 14, marginBottom: 4 }} />
+          <SkeletonPulse style={{ width: '70%', height: 12 }} />
         </View>
       </View>
     ))}
   </View>
 );
 
+const FullPageSkeleton = () => (
+  <ScrollView
+    showsVerticalScrollIndicator={false}
+    contentContainerStyle={[
+      styles.scrollContent,
+      { paddingBottom: Platform.OS === 'android' ? 80 : 20 },
+    ]}
+  >
+    <View style={styles.section}><BalanceSkeleton /></View>
+    <View style={styles.section}>
+      <SkeletonPulse style={{ width: 120, height: 16, marginHorizontal: 16, marginBottom: 6 }} />
+      <QuickActionsSkeleton />
+    </View>
+    <View style={styles.section}>
+      <SkeletonPulse style={{ width: 140, height: 16, marginHorizontal: 16, marginBottom: 6 }} />
+      <CardSkeleton />
+    </View>
+    <View style={styles.section}>
+      <SkeletonPulse style={{ width: 140, height: 16, marginHorizontal: 16, marginBottom: 6 }} />
+      <CardSkeleton />
+    </View>
+    <View style={[styles.section, { paddingBottom: 20 }]}>
+      <SkeletonPulse style={{ width: 140, height: 16, marginHorizontal: 16, marginBottom: 6 }} />
+      <CardSkeleton />
+    </View>
+  </ScrollView>
+);
+
+/* =============================================================
+   EMPTY STATE COMPONENT
+============================================================= */
+const EmptyState = ({ icon, title, subtitle }) => (
+  <View style={styles.emptyContainer}>
+    <Ionicons name={icon} size={48} color="#E18731" />
+    <Text style={styles.emptyTitle}>{title}</Text>
+    <Text style={styles.emptySubtitle}>{subtitle}</Text>
+  </View>
+);
+
+/* =============================================================
+   HELPER – format date
+============================================================= */
+const formatDate = (dateString) => {
+  const d = new Date(dateString);
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = d.toLocaleString('default', { month: 'short' });
+  const hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  const time = `${hour12}:${minutes} ${ampm}`;
+  return { day, month, time };
+};
+
+/* =============================================================
+   MAIN COMPONENT
+============================================================= */
 export default function WalletScreen() {
   const router = useRouter();
-  const scrollRef = useRef(null);
 
+  /* ---------- STATE ---------- */
   const [showBalance, setShowBalance] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [greeting, setGreeting] = useState('HELLO');
+  const [firstName, setFirstName] = useState('');
+  const [balance, setBalance] = useState('0');
+  const [walletId, setWalletId] = useState(null);
+  const [profileImage, setProfileImage] = useState(FALLBACK_IMAGE);
+  const [communityId, setCommunityId] = useState(null);
+  const [churchActivities, setChurchActivities] = useState({
+    announcement: null,
+    campaign: null,
+  });
 
+  const [showWalletModal, setShowWalletModal] = useState(false);
+  const [selectedAction, setSelectedAction] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('Mobile money');
+  const [amount, setAmount] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [selectedNetwork, setSelectedNetwork] = useState(mobileNetworks[0].name);
+  const [loadingSubmit, setLoadingSubmit] = useState(false);
+  const [notification, setNotification] = useState({ visible: false, type: '', message: '' });
+
+  const [events, setEvents] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [selectedTxn, setSelectedTxn] = useState(null);
+
+  /* ---------- ANIMATIONS ---------- */
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
   const balanceAnim = useRef(new Animated.Value(1)).current;
-  const cardAnims = useRef([
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-  ]).current;
-  const eventAnims = useRef([
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-  ]).current;
-  const historyAnims = useRef([
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-    { fade: new Animated.Value(0), slide: new Animated.Value(30) },
-  ]).current;
 
-  useEffect(() => {
-    const getGreeting = () => {
-      const hour = new Date().getHours();
-      if (hour < 12) return 'GOOD MORNING';
-      else if (hour < 17) return 'GOOD AFTERNOON';
-      else return 'GOOD EVENING';
-    };
-    setGreeting(getGreeting());
+  const cardAnims = useRef(
+    Array.from({ length: 3 }, () => ({ fade: new Animated.Value(0), slide: new Animated.Value(30) }))
+  ).current;
 
-    setTimeout(() => {
-      setLoading(false);
-      animateSections();
-    }, 2000);
-  }, []);
+  const eventAnims = useRef(
+    Array.from({ length: 6 }, () => ({ fade: new Animated.Value(0), slide: new Animated.Value(30) }))
+  ).current;
 
-  const animateSections = () => {
-    const animations = [
-      Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 800, useNativeDriver: true }),
-    ];
+  const historyAnims = useRef(
+    Array.from({ length: 6 }, () => ({ fade: new Animated.Value(0), slide: new Animated.Value(30) }))
+  ).current;
 
-    cardAnims.forEach((anim, index) => {
-      animations.push(
-        Animated.sequence([
-          Animated.delay(index * 100),
-          Animated.parallel([
-            Animated.timing(anim.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
-            Animated.timing(anim.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
-          ]),
-        ])
-      );
-    });
-
-    eventAnims.forEach((anim, index) => {
-      animations.push(
-        Animated.sequence([
-          Animated.delay(index * 200),
-          Animated.parallel([
-            Animated.timing(anim.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
-            Animated.timing(anim.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
-          ]),
-        ])
-      );
-    });
-
-    historyAnims.forEach((anim, index) => {
-      animations.push(
-        Animated.sequence([
-          Animated.delay(index * 100),
-          Animated.parallel([
-            Animated.timing(anim.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
-            Animated.timing(anim.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
-          ]),
-        ])
-      );
-    });
-
-    Animated.parallel(animations).start();
+  /* ---------- BOTTOM SHEET ---------- */
+  const sheetAnim = useRef(new Animated.Value(height)).current;
+  const openSheet = () => Animated.timing(sheetAnim, { toValue: 0, duration: 350, useNativeDriver: true }).start();
+  const closeSheet = () => {
+    Keyboard.dismiss();
+    Animated.timing(sheetAnim, { toValue: height, duration: 300, useNativeDriver: true }).start(() =>
+      setShowWalletModal(false)
+    );
   };
 
-  const onRefresh = React.useCallback(() => {
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, g) => g.dy > 0 && sheetAnim.setValue(g.dy),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 150 || g.vy > 0.5) closeSheet();
+        else Animated.spring(sheetAnim, { toValue: 0, useNativeDriver: true }).start();
+      },
+    })
+  ).current;
+
+  /* ---------- FETCH USER PROFILE ---------- */
+  const fetchUserProfile = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return;
+
+      const res = await fetch(`${BASE_URL}/users/profile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+
+      if (json.success && json.data) {
+        const d = json.data;
+        const name = (d.firstName || '').toUpperCase();
+        setFirstName(name);
+        await AsyncStorage.setItem('FirstName', d.firstName || '');
+
+        if (d.profile_photo) {
+          const imgUri = await fetchBase64Image(d.profile_photo);
+          const finalUri = imgUri || FALLBACK_IMAGE;
+          setProfileImage(finalUri);
+          await AsyncStorage.setItem('ProfileImage', finalUri);
+        } else {
+          setProfileImage(FALLBACK_IMAGE);
+          await AsyncStorage.removeItem('ProfileImage');
+        }
+
+        const cid = d.community?.id;
+        if (cid) setCommunityId(cid);
+      }
+    } catch (err) {
+      console.error('fetchUserProfile error:', err);
+    }
+  }, []);
+
+  /* ---------- FETCH CHURCH ACTIVITIES ---------- */
+  const fetchChurchActivities = useCallback(async () => {
+    if (!communityId) return;
+    try {
+      const token = await AsyncStorage.getItem('userToken');
+      const res = await fetch(`${BASE_URL}/updates/community/${communityId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+
+      if (json.success && Array.isArray(json.data)) {
+        const announcement = json.data.find(i => i.category === 'ANNOUNCEMENT');
+        const campaign = json.data.find(i => i.category === 'CAMPAIGN');
+        setChurchActivities({ announcement, campaign });
+      }
+    } catch (err) {
+      console.warn('fetchChurchActivities error:', err);
+    }
+  }, [communityId]);
+
+  /* ---------- FETCH WALLET ---------- */
+  const fetchWallet = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return;
+
+      const res = await fetch('http://sadaka-plus-api.ludovick.site/api/wallet/user', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+
+      if (json.success && json.data) {
+        setBalance(json.data.balance.toLocaleString());
+        setWalletId(json.data.id);
+      } else {
+        setBalance('0');
+      }
+    } catch (err) {
+      console.error('fetchWallet error:', err);
+      setBalance('0');
+    }
+  }, []);
+
+  /* ---------- FETCH EVENTS ---------- */
+  const fetchEvents = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return;
+      const communityId = await AsyncStorage.getItem('selectedCommunityId');
+      const url = communityId
+        ? `${BASE_URL}/events/user/${communityId}`
+        : `${BASE_URL}/events/user/`;
+
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      const json = await res.json();
+
+      if (json.success && Array.isArray(json.data)) {
+        const enriched = json.data.map(e => {
+          const { day, month, time } = formatDate(e.eventDate);
+          const location = `${e.street}, ${e.district}, ${e.region}`;
+          return {
+            id: e.id,
+            title: e.name,
+            description: e.description,
+            location,
+            day,
+            month,
+            time,
+            image: e.imageUrl || FALLBACK_IMAGE,
+          };
+        });
+        setEvents(enriched);
+      }
+    } catch (err) {
+      console.error('fetchEvents error:', err);
+    }
+  }, []);
+
+  /* ---------- FETCH TRANSACTIONS ---------- */
+  const fetchTransactions = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return;
+
+      const res = await fetch(`${BASE_URL}/contributions/user`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = await res.json();
+
+      if (json.success && Array.isArray(json.data)) {
+        const mapped = json.data.map(item => {
+          const d = new Date(item.createdAt || Date.now());
+          return {
+            id: item.id,
+            userName: item?.user?.fullName || 'Anonymous',
+            amount: item.amount,
+            status: item.status || 'Pending',
+            dateTime: `${d.toDateString()} ${d.toLocaleTimeString()}`,
+            purpose: item.purpose || 'No purpose given',
+          };
+        });
+        setTransactions(mapped);
+      }
+    } catch (err) {
+      console.error('fetchTransactions error:', err);
+    }
+  }, []);
+
+  /* ---------- INITIAL LOAD ---------- */
+  useEffect(() => {
+    const init = async () => {
+      await Promise.all([
+        fetchUserProfile(),
+        fetchWallet(),
+        fetchEvents(),
+        fetchTransactions(),
+      ]);
+      if (communityId) await fetchChurchActivities();
+      setTimeout(() => {
+        setLoading(false);
+        animateSections();
+      }, 2000);
+    };
+    init();
+  }, [fetchUserProfile, fetchWallet, fetchEvents, fetchTransactions, communityId]);
+
+  useEffect(() => {
+    if (communityId) fetchChurchActivities();
+  }, [communityId, fetchChurchActivities]);
+
+  /* ---------- REFRESH ---------- */
+  const onRefresh = useCallback(() => {
     setRefreshing(true);
     setLoading(true);
     fadeAnim.setValue(0);
     slideAnim.setValue(50);
-    cardAnims.forEach(anim => { anim.fade.setValue(0); anim.slide.setValue(30); });
-    eventAnims.forEach(anim => { anim.fade.setValue(0); anim.slide.setValue(30); });
-    historyAnims.forEach(anim => { anim.fade.setValue(0); anim.slide.setValue(30); });
+    cardAnims.forEach(a => { a.fade.setValue(0); a.slide.setValue(30); });
+    eventAnims.forEach(a => { a.fade.setValue(0); a.slide.setValue(30); });
+    historyAnims.forEach(a => { a.fade.setValue(0); a.slide.setValue(30); });
 
-    setTimeout(() => {
-      setRefreshing(false);
-      setLoading(false);
-      animateSections();
-    }, 2000);
-  }, []);
+    Promise.all([
+      fetchUserProfile(),
+      fetchWallet(),
+      fetchEvents(),
+      fetchTransactions(),
+    ]).then(() => {
+      if (communityId) fetchChurchActivities();
+    }).finally(() => {
+      setTimeout(() => {
+        setRefreshing(false);
+        setLoading(false);
+        animateSections();
+      }, 1500);
+    });
+  }, [fetchUserProfile, fetchWallet, fetchEvents, fetchTransactions, communityId, fetchChurchActivities]);
 
+  /* ---------- GREETING ---------- */
+  useEffect(() => {
+    const hour = new Date().getHours();
+    const greetingText =
+      hour < 12
+        ? `GOOD MORNING${firstName ? ', ' + firstName : ''}!`
+        : hour < 17
+        ? `GOOD AFTERNOON${firstName ? ', ' + firstName : ''}!`
+        : `GOOD EVENING${firstName ? ', ' + firstName : ''}!`;
+    setGreeting(greetingText);
+  }, [firstName]);
+
+  /* ---------- TOGGLE BALANCE ---------- */
   const toggleBalance = () => {
-    Animated.timing(balanceAnim, {
-      toValue: 0,
-      duration: 150,
-      useNativeDriver: true,
-    }).start(() => {
-      setShowBalance((prev) => !prev);
-      Animated.timing(balanceAnim, {
-        toValue: 1,
-        duration: 150,
-        useNativeDriver: true,
-      }).start();
+    Animated.timing(balanceAnim, { toValue: 0, duration: 150, useNativeDriver: true }).start(() => {
+      setShowBalance(p => !p);
+      Animated.timing(balanceAnim, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     });
   };
 
-  const handleRedirect = (destination) => {
-    switch (destination) {
-      case "Profile":
-        router.push("/profile");
-        break;
-      case "Sunday Service":
-        router.push("/main/contribution");
-        break;
-      case "Youth Fundraiser":
-        router.push("");
-        break;
-      case "Offering":
-        router.push("/main/contribution");
-        break;
-      case "Pay Tithe":
-        router.push("/main/contribution");
-        break;
-      case "Donation":
-        router.push("/main/contribution");
-        break;
-      case "Add Fund":
-        router.push("");
-        break;
-      case "Withdraw":
-        router.push("");
-        break;
-      case "Transfer":
-        router.push("");
-        break;
-      case "Women’s Prayer Breakfast":
-        router.push("");
-        break;
-      case "Men’s Conference":
-        router.push("");
-        break;
-      case "Sunday School":
-        router.push("");
-        break;
-      case "Notifications":
-        router.push("notification");
-        break;
-      default:
-        console.warn("No route defined for", destination);
+  /* ---------- MODAL HELPERS ---------- */
+  const openWalletModal = (action) => {
+    if (['Add Fund', 'Withdraw', 'Transfer'].includes(action)) {
+      setSelectedAction(action);
+      setShowWalletModal(true);
+      resetModalForm();
+      openSheet();
+    }
+  };
+  const resetModalForm = () => {
+    setAmount('');
+    setMobileNumber('');
+    setSelectedNetwork(mobileNetworks[0].name);
+    setPaymentMethod('Mobile money');
+  };
+  const closeModal = () => {
+    Keyboard.dismiss();
+    closeSheet();
+  };
+
+  const formatAmount = (val) => val.replace(/,/g, '').replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const handleAmountChange = (val) => setAmount(formatAmount(val));
+  const handlePhoneChange = (val) => setMobileNumber(val);
+
+  const showNotification = (type, msg) => {
+    setNotification({ visible: true, type, message: msg });
+    setTimeout(() => setNotification({ visible: false, type: '', message: '' }), 3000);
+  };
+
+  const handleSubmit = async () => {
+    if (paymentMethod === 'Card payment') {
+      setTimeout(async () => {
+        setLoadingSubmit(false);
+        closeModal();
+        showNotification('success', 'Redirecting to secure card payment...');
+        await WebBrowser.openBrowserAsync('https://your-payment-gateway.com');
+      }, 1500);
+    } else {
+      await submitWalletAction();
     }
   };
 
-  const FullPageSkeleton = () => (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.scrollContent, { paddingBottom: Platform.OS === 'android' ? 80 : 20 }]}
-    >
-      <View style={styles.section}>
-        <BalanceSkeleton />
-      </View>
-      <View style={styles.section}>
-        <SkeletonLoader style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }} />
-        <QuickActionsSkeleton />
-      </View>
-      <View style={styles.section}>
-        <SkeletonLoader style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }} />
-        <CardSkeleton />
-      </View>
-      <View style={styles.section}>
-        <SkeletonLoader style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }} />
-        <CardSkeleton />
-      </View>
-      <View style={[styles.section, { paddingBottom: 20 }]}>
-        <SkeletonLoader style={{ width: '40%', height: 16, marginHorizontal: 16, marginBottom: 6 }} />
-        <CardSkeleton />
-      </View>
-    </ScrollView>
-  );
+  const submitWalletAction = async () => {
+    if (!amount || parseInt(amount.replace(/,/g, ''), 10) <= 0) {
+      showNotification('error', 'Please enter a valid amount');
+      return;
+    }
+    if (!walletId) {
+      showNotification('error', 'Wallet not found');
+      return;
+    }
 
+    setLoadingSubmit(true);
+    const token = await AsyncStorage.getItem('userToken');
+    const endpointMap = {
+      'Add Fund': `/wallet/${walletId}/addfund`,
+      'Withdraw': `/wallet/${walletId}/withdraw`,
+      'Transfer': `/wallet/${walletId}/transfer`,
+    };
+    const endpoint = endpointMap[selectedAction];
+
+    try {
+      const res = await fetch(`http://sadaka-plus-api.ludovick.site/api${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          amount: parseInt(amount.replace(/,/g, ''), 10),
+          ...(paymentMethod === 'Mobile money' && { phoneNumber: mobileNumber }),
+        }),
+      });
+
+      const json = await res.json();
+
+      if (json.success) {
+        showNotification('success', `${selectedAction} successful!`);
+        await fetchWallet();
+        closeModal();
+      } else {
+        showNotification('error', json.message || 'Transaction failed');
+      }
+    } catch (err) {
+      showNotification('error', 'Network error');
+    } finally {
+      setLoadingSubmit(false);
+    }
+  };
+
+  /* ---------- NAVIGATION ---------- */
+  const handleRedirect = (dest) => {
+    if (['Add Fund', 'Withdraw', 'Transfer'].includes(dest)) {
+      openWalletModal(dest);
+      return;
+    }
+
+    const routes = {
+      Profile: '/profile',
+      'Sunday Service': '/churchActivity',
+      Offering: '/main/contribution',
+      'Pay Tithe': '/main/contribution',
+      Donation: '/main/contribution',
+      Notifications: '/notification',
+    };
+
+    if (routes[dest]) router.push(routes[dest]);
+  };
+
+  const goToEventDetail = (eventId) => {
+    router.push({ pathname: '/EventDetailScreen', params: { id: eventId } });
+  };
+
+  /* ---------- TRANSACTION SHEET ---------- */
+  const txnSheetAnim = useRef(new Animated.Value(height)).current;
+  const openTxnSheet = () => Animated.timing(txnSheetAnim, { toValue: 0, duration: 350, useNativeDriver: true }).start();
+  const closeTxnSheet = () => {
+    Animated.timing(txnSheetAnim, { toValue: height, duration: 300, useNativeDriver: true }).start(() => setSelectedTxn(null));
+  };
+  const txnPan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, g) => g.dy > 0 && txnSheetAnim.setValue(g.dy),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 150 || g.vy > 0.5) closeTxnSheet();
+        else Animated.spring(txnSheetAnim, { toValue: 0, useNativeDriver: true }).start();
+      },
+    })
+  ).current;
+
+  /* ---------- ANIMATE SECTIONS ---------- */
+  const animateSections = () => {
+    const anims = [
+      Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 800, useNativeDriver: true }),
+    ];
+
+    cardAnims.forEach((a, i) =>
+      anims.push(
+        Animated.sequence([
+          Animated.delay(i * 100),
+          Animated.parallel([
+            Animated.timing(a.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+            Animated.timing(a.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
+          ]),
+        ])
+      )
+    );
+
+    eventAnims.forEach((a, i) =>
+      anims.push(
+        Animated.sequence([
+          Animated.delay(i * 120),
+          Animated.parallel([
+            Animated.timing(a.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+            Animated.timing(a.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
+          ]),
+        ])
+      )
+    );
+
+    historyAnims.forEach((a, i) =>
+      anims.push(
+        Animated.sequence([
+          Animated.delay(i * 80),
+          Animated.parallel([
+            Animated.timing(a.fade, { toValue: 1, duration: 400, useNativeDriver: true }),
+            Animated.timing(a.slide, { toValue: 0, duration: 400, useNativeDriver: true }),
+          ]),
+        ])
+      )
+    );
+
+    Animated.parallel(anims).start();
+  };
+
+  /* ---------- RENDER ---------- */
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      {/* Fixed Header */}
       <View style={styles.fixedHeader}>
         <View style={styles.navBar}>
           <View style={styles.tabs}>
-            <TouchableOpacity onPress={() => handleRedirect("Profile")} style={styles.profileContainer}>
+            <TouchableOpacity onPress={() => handleRedirect('Profile')} style={styles.profileContainer}>
               <Image
-                source={{ uri: FALLBACK_IMAGE }}
+                source={{ uri: profileImage }}
                 style={styles.avatar}
+                defaultSource={{ uri: FALLBACK_IMAGE }}
                 resizeMode="cover"
               />
             </TouchableOpacity>
             <Text style={styles.tabActive}>What would you like to do today?</Text>
           </View>
           <View style={styles.icons}>
-            <TouchableOpacity
-              onPress={() => handleRedirect("Notifications")}
-              style={styles.iconTouchable}
-            >
+            <TouchableOpacity onPress={() => handleRedirect('Notifications')} style={styles.iconTouchable}>
               <Ionicons name="notifications-outline" size={20} color={GOLD} />
             </TouchableOpacity>
           </View>
@@ -1880,221 +2099,295 @@ export default function WalletScreen() {
         </View>
       </View>
 
+      {/* Main Content */}
       {loading ? (
         <FullPageSkeleton />
       ) : (
         <Animated.View style={[styles.container, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={[styles.scrollContent, { paddingBottom: Platform.OS === 'android' ? 80 : 20 }]}
-            ref={scrollRef}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[GOLD]}
-                tintColor={GOLD}
-                title="Refreshing..."
-                titleColor={GOLD}
-              />
-            }
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: Platform.OS === 'android' ? 80 : 20 },
+            ]}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[GOLD]} tintColor={GOLD} />}
           >
+            {/* Balance */}
             <View style={styles.section}>
               <View style={styles.balanceCard}>
                 <View style={styles.balanceHeader}>
                   <Text style={styles.currency}>TZS</Text>
                   <TouchableOpacity onPress={toggleBalance}>
-                    <Ionicons
-                      name={showBalance ? "eye-off-outline" : "eye-outline"}
-                      size={22}
-                      color="#fff"
-                    />
+                    <Ionicons name={showBalance ? 'eye-off-outline' : 'eye-outline'} size={22} color="#fff" />
                   </TouchableOpacity>
                 </View>
                 <Animated.Text style={[styles.balance, { opacity: balanceAnim }]}>
-                  {showBalance ? "80,000.00" : "**********"}
+                  {showBalance ? balance : '**********'}
                 </Animated.Text>
                 <Text style={styles.balanceText}>Balance</Text>
                 <View style={styles.actionRow}>
                   {[
-                    { icon: "add", label: "Add Fund" },
-                    { icon: "card-outline", label: "Withdraw" },
-                    { icon: "send-outline", label: "Transfer" },
-                  ].map((action, index) => (
-                    <TouchableOpacity
-                      key={index}
-                      style={styles.actionBtn}
-                      onPress={() => handleRedirect(action.label)}
-                    >
-                      <Ionicons name={action.icon} size={20} color="#fff" />
-                      <Text style={styles.actionBtnText}>{action.label}</Text>
+                    { icon: 'add', label: 'Add Fund' },
+                    { icon: 'card-outline', label: 'Withdraw' },
+                    { icon: 'send-outline', label: 'Transfer' },
+                  ].map((a, i) => (
+                    <TouchableOpacity key={i} style={styles.actionBtn} onPress={() => openWalletModal(a.label)}>
+                      <Ionicons name={a.icon} size={20} color="#fff" />
+                      <Text style={styles.actionBtnText}>{a.label}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
               </View>
             </View>
 
+            {/* Quick Actions */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Quick Actions</Text>
               <View style={styles.quickActionsContainer}>
                 {[
-                  { icon: <MaterialCommunityIcons name="hand-heart-outline" size={24} color="#000" />, label: "Offering" },
-                  { icon: <Ionicons name="card-outline" size={24} color="#000" />, label: "Pay Tithe" },
-                  { icon: <Ionicons name="gift-outline" size={24} color="#000" />, label: "Donation" },
-                ].map((action, index) => (
-                  <TouchableOpacity
-                    key={index}
-                    style={styles.quickActionButton}
-                    onPress={() => handleRedirect(action.label)}
-                  >
-                    {action.icon}
-                    <Text style={styles.quickActionText}>{action.label}</Text>
+                  { icon: <MaterialCommunityIcons name="hand-heart-outline" size={24} color="#000" />, label: 'Offering' },
+                  { icon: <Ionicons name="card-outline" size={24} color="#000" />, label: 'Pay Tithe' },
+                  { icon: <Ionicons name="gift-outline" size={24} color="#000" />, label: 'Donation' },
+                ].map((a, i) => (
+                  <TouchableOpacity key={i} style={styles.quickActionButton} onPress={() => handleRedirect(a.label)}>
+                    {a.icon}
+                    <Text style={styles.quickActionText}>{a.label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             </View>
 
+            {/* Church Activities */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Church Activities</Text>
-              {[
-                {
-                  id: '1',
-                  title: "Sunday Service",
-                  time: "Sep 29, 9:00 AM",
-                  action: "Add to Calendar",
-                  image: FALLBACK_IMAGE,
-                },
-                {
-                  id: '2',
-                  title: "Youth Ministry Fundraiser",
-                  sub: "Community Campaign: TZS 25,000 of 1 Billion raised",
-                  action: "Contribute",
-                },
-                {
-                  id: '3',
-                  title: "Day 1 - 5 Prayer Fast",
-                  sub: "Announcement",
-                  noAction: true,
-                },
-              ].map((activity, index) => (
-                <Animated.View
-                  key={activity.id}
-                  style={{
-                    opacity: cardAnims[index]?.fade || 0,
-                    transform: [{ translateY: cardAnims[index]?.slide || 30 }],
-                  }}
-                >
-                  <TouchableOpacity
-                    style={[styles.eventCardVertical, activity.noAction && styles.announcementCard]}
-                    onPress={() => handleRedirect(activity.title)}
-                    activeOpacity={activity.noAction ? 1 : 0.8}
-                  >
-                    {activity.image && (
-                      <Image
-                        source={{ uri: activity.image }}
-                        style={styles.eventImageVertical}
-                        resizeMode="cover"
-                      />
-                    )}
-                    <View style={styles.eventInfoVertical}>
-                      <Text style={styles.eventName}>{activity.title}</Text>
-                      <Text style={styles.eventTime}>{activity.time || activity.sub}</Text>
-                      {!activity.noAction && (
-                        <TouchableOpacity
-                          style={styles.calendarBtn}
-                          onPress={() => handleRedirect(activity.action === "Contribute" ? "main/contribution" : activity.title)}
-                        >
-                          <Text style={styles.calendarText}>{activity.action}</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                </Animated.View>
-              ))}
+
+              {!churchActivities.announcement && !churchActivities.campaign ? (
+                <EmptyState
+                  icon="calendar-outline"
+                  title="No church activities"
+                  subtitle="Stay tuned for announcements and campaigns from your community."
+                />
+              ) : (
+                <>
+                  {churchActivities.announcement && (
+                    <Animated.View style={{ opacity: cardAnims[0].fade, transform: [{ translateY: cardAnims[0].slide }] }}>
+                      <TouchableOpacity style={styles.eventCardVertical} onPress={() => handleRedirect('Sunday Service')}>
+                        <Image source={{ uri: FALLBACK_IMAGE }} style={styles.eventImageVertical} resizeMode="cover" />
+                        <View style={styles.eventInfoVertical}>
+                          <Text style={styles.eventName}>{churchActivities.announcement.title}</Text>
+                          <Text style={styles.eventTime}>
+                            {new Date(churchActivities.announcement.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </Text>
+                          <TouchableOpacity style={styles.calendarBtn} onPress={() => handleRedirect('Sunday Service')}>
+                            <Text style={styles.calendarText}>View activity</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </TouchableOpacity>
+                    </Animated.View>
+                  )}
+
+                  {churchActivities.campaign && (
+                    <Animated.View style={{ opacity: cardAnims[1].fade, transform: [{ translateY: cardAnims[1].slide }] }}>
+                      <TouchableOpacity style={[styles.eventCardVertical, styles.announcementCard]} onPress={() => handleRedirect('main/contribution')}>
+                        <Image source={{ uri: FALLBACK_IMAGE }} style={styles.eventImageVertical} resizeMode="cover" />
+                        <View style={styles.eventInfoVertical}>
+                          <Text style={styles.eventName}>{churchActivities.campaign.title}</Text>
+                          <Text style={styles.eventTime}>Campaign – TZS 0 of 1 Billion raised</Text>
+                          <TouchableOpacity style={styles.calendarBtn} onPress={() => handleRedirect('main/contribution')}>
+                            <Text style={styles.calendarText}>Contribute</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </TouchableOpacity>
+                    </Animated.View>
+                  )}
+                </>
+              )}
             </View>
 
+            {/* Upcoming Events */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Upcoming Events</Text>
-              {[
-                { id: '1', title: "Women’s Prayer Breakfast", time: "6:30 AM", date: "15 OCT", location: "Capri Point, Nyamagana" },
-                { id: '2', title: "Men’s Conference", time: "9:30 AM", date: "20 OCT", location: "Capri Point, Nyamagana" },
-                { id: '3', title: "Sunday School", time: "10:30 AM", date: "03 NOV", location: "Capri Point, Nyamagana" },
-              ].map((event, index) => (
-                <Animated.View
-                  key={event.id}
-                  style={{
-                    opacity: eventAnims[index]?.fade || 0,
-                    transform: [{ translateY: eventAnims[index]?.slide || 30 }],
-                  }}
-                >
-                  <TouchableOpacity
-                    style={styles.eventCardVertical}
-                    onPress={() => handleRedirect(event.title)}
-                    activeOpacity={0.8}
-                  >
-                    <View style={{ position: 'relative' }}>
-                      <Image
-                        source={{ uri: FALLBACK_IMAGE }}
-                        style={styles.eventImageVertical}
-                        resizeMode="cover"
-                      />
-                      <View style={styles.dateOverlay}>
-                        <Text style={styles.dateOverlayText}>{event.date}</Text>
+              {events.length === 0 ? (
+                <EmptyState
+                  icon="calendar-outline"
+                  title="No upcoming events"
+                  subtitle="Join a community to discover fellowships, worship nights, and special services near you."
+                />
+              ) : (
+                events.map((ev, i) => (
+                  <Animated.View key={ev.id} style={{ opacity: eventAnims[i].fade, transform: [{ translateY: eventAnims[i].slide }] }}>
+                    <TouchableOpacity style={styles.eventCardVertical} onPress={() => goToEventDetail(ev.id)}>
+                      <View style={{ position: 'relative' }}>
+                        <Image source={{ uri: ev.image }} style={styles.eventImageVertical} resizeMode="cover" />
+                        <View style={styles.dateOverlay}>
+                          <Text style={styles.dateOverlayText}>{ev.day} {ev.month}</Text>
+                        </View>
                       </View>
-                    </View>
-                    <View style={styles.eventInfoVertical}>
-                      <Text style={styles.eventName}>{event.title}</Text>
-                      <Text style={styles.eventTime}>{event.time}</Text>
-                      <Text style={styles.eventLocation}>{event.location}</Text>
-                    </View>
-                  </TouchableOpacity>
-                </Animated.View>
-              ))}
+                      <View style={styles.eventInfoVertical}>
+                        <Text style={styles.eventName}>{ev.title}</Text>
+                        <Text style={styles.eventTime}>{ev.time}</Text>
+                        <Text style={styles.eventLocation}>{ev.location}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  </Animated.View>
+                ))
+              )}
             </View>
 
+            {/* Offerings History */}
             <View style={[styles.section, { paddingBottom: 20 }]}>
               <Text style={styles.sectionTitle}>Offerings History</Text>
-              {[
-                { id: '1', type: "Offering", amount: "20,000.00" },
-                { id: '2', type: "Tithe", amount: "100,000.00" },
-                //  { id: '3', type: "Tithe", amount: "100,000.00" },
-              ].map((tx, index) => (
-                <Animated.View
-                  key={tx.id}
-                  style={{
-                    opacity: historyAnims[index]?.fade || 0,
-                    transform: [{ translateY: historyAnims[index]?.slide || 30 }],
-                  }}
-                >
-                  <TouchableOpacity
-                    style={styles.historyRow}
-                    onPress={() => handleRedirect(tx.type)}
-                  >
-                    <Ionicons name="repeat-outline" size={20} color="#333" />
-                    <View style={styles.historyContent}>
-                      <Text style={styles.historyAmount}>TZS {tx.amount}</Text>
-                      <Text style={styles.historyType}>{tx.type}</Text>
-                    </View>
-                    <Ionicons name="chevron-forward-outline" size={20} color="#333" />
-                  </TouchableOpacity>
-                </Animated.View>
-              ))}
+              {transactions.length === 0 ? (
+                <EmptyState
+                  icon="wallet-outline"
+                  title="No transactions yet"
+                  subtitle="Your contributions will appear here once made."
+                />
+              ) : (
+                transactions.map((tx, i) => (
+                  <Animated.View key={tx.id} style={{ opacity: historyAnims[i].fade, transform: [{ translateY: historyAnims[i].slide }] }}>
+                    <TouchableOpacity style={styles.historyRow} onPress={() => { setSelectedTxn(tx); openTxnSheet(); }}>
+                      <Ionicons name="repeat-outline" size={20} color="#333" />
+                      <View style={styles.historyContent}>
+                        <Text style={styles.historyAmount}>TZS {tx.amount.toLocaleString()}</Text>
+                        <Text style={styles.historyType}>{tx.purpose}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward-outline" size={20} color="#333" />
+                    </TouchableOpacity>
+                  </Animated.View>
+                ))
+              )}
             </View>
           </ScrollView>
         </Animated.View>
       )}
+
+      {/* Notification */}
+      {notification.visible && (
+        <View style={[styles.notificationContainer, notification.type === 'success' ? styles.notificationSuccess : styles.notificationError]}>
+          <Text style={styles.notificationText}>{notification.message}</Text>
+        </View>
+      )}
+
+      {/* Wallet Modal */}
+      <Modal visible={showWalletModal} transparent onRequestClose={closeModal}>
+        <TouchableWithoutFeedback onPress={closeModal}>
+          <View style={sheetStyles.modalOverlay}>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[sheetStyles.sheetContainer, { transform: [{ translateY: sheetAnim }] }]} {...panResponder.panHandlers}>
+                <View style={sheetStyles.sheetHandle} />
+                <Text style={sheetStyles.sheetTitle}>{selectedAction}</Text>
+
+                <Text style={sheetStyles.label}>Amount (TZS)</Text>
+                <View style={sheetStyles.amountBox}>
+                  <Text style={sheetStyles.currency}>TZS</Text>
+                  <TextInput
+                    style={sheetStyles.amountInput}
+                    value={amount}
+                    onChangeText={handleAmountChange}
+                    keyboardType="numeric"
+                    placeholder="Enter amount"
+                    placeholderTextColor="#999"
+                    returnKeyType="done"
+                    onSubmitEditing={Keyboard.dismiss}
+                  />
+                </View>
+
+                <Text style={sheetStyles.label}>Payment Method</Text>
+                <View style={sheetStyles.paymentMethodRow}>
+                  {['Mobile money', 'Card payment'].map((m) => (
+                    <TouchableOpacity
+                      key={m}
+                      style={[sheetStyles.methodBtn, paymentMethod === m && sheetStyles.methodBtnActive]}
+                      onPress={() => setPaymentMethod(m)}
+                    >
+                      <Text style={[sheetStyles.methodText, paymentMethod === m && sheetStyles.methodTextActive]}>
+                        {m === 'Mobile money' ? 'Mobile Money' : 'Card'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {paymentMethod === 'Mobile money' && (
+                  <>
+                    <Text style={sheetStyles.label}>Mobile Network</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={sheetStyles.networkScroll}>
+                      {mobileNetworks.map((n) => (
+                        <TouchableOpacity
+                          key={n.name}
+                          style={[sheetStyles.networkBtn, selectedNetwork === n.name && sheetStyles.networkBtnActive]}
+                          onPress={() => setSelectedNetwork(n.name)}
+                        >
+                          <Image source={{ uri: n.logo }} style={sheetStyles.networkLogo} />
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+
+                    <Text style={sheetStyles.label}>Phone Number</Text>
+                    <TextInput
+                      style={sheetStyles.textInput}
+                      value={mobileNumber}
+                      onChangeText={handlePhoneChange}
+                      placeholder="Enter phone number"
+                      keyboardType="phone-pad"
+                      placeholderTextColor="#999"
+                      returnKeyType="done"
+                      onSubmitEditing={Keyboard.dismiss}
+                    />
+                  </>
+                )}
+
+                <TouchableOpacity
+                  style={[sheetStyles.submitBtn, loadingSubmit && sheetStyles.submitBtnDisabled]}
+                  onPress={handleSubmit}
+                  disabled={loadingSubmit}
+                >
+                  <Text style={sheetStyles.submitText}>
+                    {loadingSubmit ? 'Processing...' : `Confirm ${selectedAction}`}
+                  </Text>
+                </TouchableOpacity>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+
+      {/* Transaction Detail */}
+      <Modal visible={!!selectedTxn} transparent onRequestClose={closeTxnSheet}>
+        <TouchableWithoutFeedback onPress={closeTxnSheet}>
+          <View style={sheetStyles.modalOverlay}>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[sheetStyles.sheetContainer, { transform: [{ translateY: txnSheetAnim }] }]} {...txnPan.panHandlers}>
+                <View style={sheetStyles.sheetHandle} />
+                <Text style={sheetStyles.sheetTitle}>Transaction Details</Text>
+
+                {selectedTxn && (
+                  <>
+                    <View style={sheetStyles.detailBox}><Text style={sheetStyles.modalLabel}>Name</Text><Text style={sheetStyles.modalText}>{selectedTxn.userName}</Text></View>
+                    <View style={sheetStyles.detailBox}><Text style={sheetStyles.modalLabel}>Amount</Text><Text style={[sheetStyles.modalText, { color: '#0a8a00' }]}>+ TZS {selectedTxn.amount.toLocaleString()}</Text></View>
+                    <View style={sheetStyles.detailBox}><Text style={sheetStyles.modalLabel}>Status</Text><Text style={sheetStyles.modalText}>{selectedTxn.status}</Text></View>
+                    <View style={sheetStyles.detailBox}><Text style={sheetStyles.modalLabel}>Date</Text><Text style={sheetStyles.modalText}>{selectedTxn.dateTime}</Text></View>
+                    <View style={sheetStyles.detailBox}><Text style={sheetStyles.modalLabel}>Purpose</Text><Text style={sheetStyles.modalText}>{selectedTxn.purpose}</Text></View>
+                  </>
+                )}
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </View>
   );
 }
 
+/* =============================================================
+   STYLES
+============================================================= */
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
+  container: { flex: 1, backgroundColor: '#fff' },
   fixedHeader: {
     backgroundColor: '#fff',
     paddingHorizontal: 16,
+    paddingVertical: Platform.OS === 'android' ? 25 : -10,
     paddingBottom: 8,
     position: 'absolute',
     top: 0,
@@ -2102,59 +2395,22 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 10,
   },
-  navBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  tabs: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  tabActive: {
-    fontSize: 14,
-    color: '#000000',
-    fontFamily: 'GothamRegular',
-    marginLeft: 8,
-  },
-  icons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconTouchable: {
-    padding: 4,
-    borderRadius: 6,
-  },
-  greetingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  greetingText: {
-    fontSize: 12,
-    color: GOLD,
-    marginLeft: 6,
-    fontFamily: 'GothamBold',
-  },
-  profileContainer: {
-    marginRight: 8,
-  },
-  avatar: {
-    width: 39,
-    height: 39,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: GOLD,
-  },
+  navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tabs: { flexDirection: 'row', alignItems: 'center' },
+  tabActive: { fontSize: 14, color: '#000000', fontFamily: 'GothamRegular', marginLeft: 8 },
+  icons: { flexDirection: 'row', alignItems: 'center' },
+  iconTouchable: { padding: 4, borderRadius: 6 },
+  greetingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  greetingText: { fontSize: 12, color: GOLD, marginLeft: 6, fontFamily: 'GothamBold' },
+  profileContainer: { marginRight: 8 },
+  avatar: { width: 45, height: 45, borderRadius: 22.5, borderWidth: 1.5, borderColor: GOLD, resizeMode: 'cover' },
+
   scrollContent: {
     backgroundColor: '#fff',
     minHeight: height + 100,
-    paddingTop: 72,
+    paddingTop: Platform.OS === 'android' ? 105 : 78,
   },
-  section: {
-    marginBottom: 18,
-    backgroundColor: '#fff',
-  },
+  section: { marginBottom: 18, backgroundColor: '#fff' },
   sectionTitle: {
     fontSize: 15,
     color: '#222',
@@ -2163,189 +2419,69 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   balanceCard: {
-    backgroundColor: GOLD,
+    backgroundColor: "#E18731",
     borderRadius: 10,
     padding: 15,
     marginHorizontal: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-    elevation: 8,
   },
-  balanceHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  currency: {
-    color: '#fff',
-    fontSize: 14,
-    fontFamily: 'GothamBold',
-  },
-  balance: {
-    color: '#fff',
-    fontSize: 28,
-    fontFamily: 'GothamBold',
-    textAlign: 'center',
-    marginVertical: 10,
-  },
-  balanceText: {
-    color: '#fff',
-    fontSize: 14,
-    fontFamily: 'GothamRegular',
-    textAlign: 'center',
-    marginBottom: 15,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  actionBtn: {
-    flex: 1,
-    alignItems: 'center',
-    marginHorizontal: 5,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-  },
-  actionBtnText: {
-    color: '#fff',
-    fontSize: 12,
-    marginTop: 5,
-    fontFamily: 'GothamMedium',
-  },
-  quickActionsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    marginTop: 6,
-  },
-  quickActionButton: {
-    width: '30%',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: GOLD,
-    borderRadius: 8,
-    padding: 6,
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  quickActionText: {
-    fontSize: 12,
-    color: '#222',
-    textAlign: 'center',
-    fontFamily: 'GothamRegular',
-    marginTop: 4,
-  },
-  eventCardVertical: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 8,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4.65,
-    elevation: 4,
-  },
-  announcementCard: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: '#EEE',
-  },
-  eventImageVertical: {
-    width: 110,
-    height: 80,
-    borderRadius: 8,
-    marginRight: 12,
-    backgroundColor: '#eee',
-  },
-  eventInfoVertical: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    justifyContent: 'center',
-  },
-  eventName: {
-    fontSize: 13,
-    color: '#222',
-    fontFamily: 'GothamBold',
-  },
-  eventTime: {
-    fontSize: 12,
-    color: GOLD,
-    marginTop: 2,
-    fontFamily: 'GothamRegular',
-  },
-  eventLocation: {
-    fontSize: 11,
-    color: '#666',
-    marginTop: 2,
-    fontFamily: 'GothamRegular',
-  },
-  calendarBtn: {
-    marginTop: 5,
-    backgroundColor: GOLD,
-    borderRadius: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    alignSelf: 'flex-start',
-  },
-  calendarText: {
-    color: '#fff',
-    fontSize: 12,
-    fontFamily: 'GothamRegular',
-  },
-  historyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 15,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4.65,
-    elevation: 4,
-  },
-  historyContent: {
-    marginLeft: 10,
-    flex: 1,
-  },
-  historyAmount: {
-    fontSize: 14,
-    color: GOLD,
-    fontFamily: 'GothamBold',
-  },
-  historyType: {
-    fontSize: 14,
-    color: '#333',
-    fontFamily: 'GothamRegular',
-  },
-  dateOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderBottomLeftRadius: 8,
-    borderTopRightRadius: 8,
-  },
-  dateOverlayText: {
-    color: '#fff',
-    fontSize: 10,
-    fontFamily: 'GothamRegular',
-  },
+  balanceHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  currency: { color: '#fff', fontSize: 14, fontFamily: 'GothamBold' },
+  balance: { color: '#fff', fontSize: 28, fontFamily: 'GothamBold', textAlign: 'center', marginVertical: 10 },
+  balanceText: { color: '#fff', fontSize: 14, fontFamily: 'GothamRegular', textAlign: 'center', marginBottom: 15 },
+  actionRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  actionBtn: { flex: 1, alignItems: 'center', marginHorizontal: 5, paddingVertical: 10, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.3)' },
+  actionBtnText: { color: '#fff', fontSize: 12, marginTop: 5, fontFamily: 'GothamMedium' },
+  quickActionsContainer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 6 },
+  quickActionButton: { width: '30%', backgroundColor: '#fff', borderWidth: 1, borderColor: GOLD, borderRadius: 8, padding: 6, alignItems: 'center', marginBottom: 8 },
+  quickActionText: { fontSize: 12, color: '#222', textAlign: 'center', fontFamily: 'GothamRegular', marginTop: 4 },
+  eventCardVertical: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 8, padding: 8, marginHorizontal: 16, marginBottom: 8 },
+  announcementCard: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2, borderWidth: 1, borderColor: '#EEE' },
+  eventImageVertical: { width: 110, height: 80, borderRadius: 8, marginRight: 12, backgroundColor: '#eee' },
+  eventInfoVertical: { flex: 1, paddingHorizontal: 12, paddingVertical: 5, justifyContent: 'center' },
+  eventName: { fontSize: 13, color: '#222', fontFamily: 'GothamBold' },
+  eventTime: { fontSize: 12, color: GOLD, marginTop: 2, fontFamily: 'GothamRegular' },
+  eventLocation: { fontSize: 11, color: '#666', marginTop: 2, fontFamily: 'GothamRegular' },
+  calendarBtn: { marginTop: 5, backgroundColor: GOLD, borderRadius: 5, paddingVertical: 5, paddingHorizontal: 10, alignSelf: 'flex-start' },
+  calendarText: { color: '#fff', fontSize: 12, fontFamily: 'GothamRegular' },
+  historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 8, padding: 15, marginHorizontal: 16, marginBottom: 8, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 4.65, elevation: 4 },
+  historyContent: { marginLeft: 10, flex: 1 },
+  historyAmount: { fontSize: 14, color: GOLD, fontFamily: 'GothamBold' },
+  historyType: { fontSize: 14, color: '#333', fontFamily: 'GothamRegular', padding: 5 },
+  dateOverlay: { position: 'absolute', bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 6, paddingVertical: 2, borderBottomLeftRadius: 8, borderTopRightRadius: 8 },
+  dateOverlayText: { color: '#fff', fontSize: 10, fontFamily: 'GothamRegular' },
+
+  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 30, paddingHorizontal: 30 },
+  emptyTitle: { marginTop: 12, fontSize: 15, fontWeight: '600', color: '#E18731', fontFamily: 'GothamBold' },
+  emptySubtitle: { marginTop: 6, fontSize: 12, color: '#555', textAlign: 'center', fontFamily: 'GothamRegular' },
+
+  notificationContainer: { position: 'absolute', top: 90, left: 16, right: 16, padding: 12, borderRadius: 8, zIndex: 1000, flexDirection: 'row', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 5 },
+  notificationSuccess: { backgroundColor: '#E6FFE6', borderColor: GOLD, borderWidth: 1 },
+  notificationError: { backgroundColor: '#FFE6E6', borderColor: '#E18731', borderWidth: 1 },
+  notificationText: { fontSize: 14, color: '#333', fontFamily: 'GothamRegular', flex: 1 },
+});
+
+const sheetStyles = StyleSheet.create({
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  sheetContainer: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 16, paddingHorizontal: 20, paddingBottom: 32, maxHeight: height * 0.85, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 20 },
+  sheetHandle: { width: 40, height: 5, backgroundColor: '#DDD', borderRadius: 3, alignSelf: 'center', marginBottom: 16 },
+  sheetTitle: { fontSize: 19, fontFamily: 'GothamBold', color: '#222', textAlign: 'center', marginBottom: 16 },
+  label: { fontSize: 14, fontFamily: 'GothamMedium', color: '#333', marginBottom: 6, marginTop: 8 },
+  amountBox: { borderWidth: 1, borderColor: GOLD, borderRadius: 10, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 12, alignItems: 'center', backgroundColor: '#fff', flexDirection: 'row', justifyContent: 'center' },
+  amountInput: { fontSize: 20, color: '#000', fontFamily: 'GothamMedium', textAlign: 'center', flex: 1 },
+  paymentMethodRow: { flexDirection: 'row', marginBottom: 12, gap: 10 },
+  methodBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: '#FFEFD5', alignItems: 'center' },
+  methodBtnActive: { backgroundColor: GOLD },
+  methodText: { fontSize: 13, color: '#333', fontFamily: 'GothamMedium' },
+  methodTextActive: { color: '#fff', fontFamily: 'GothamBold' },
+  networkScroll: { marginBottom: 8 },
+  networkBtn: { padding: 8, borderWidth: 1, borderColor: '#fff', borderRadius: 10, marginRight: 10 },
+  networkBtnActive: { borderColor: GOLD },
+  networkLogo: { width: 44, height: 44, borderRadius: 8 },
+  textInput: { borderWidth: 1, borderColor: GOLD, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: 'GothamRegular', backgroundColor: '#fff', marginBottom: 8 },
+  submitBtn: { backgroundColor: GOLD, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 24, marginBottom: Platform.OS === 'android' ? 30 : 10 },
+  submitBtnDisabled: { opacity: 0.7 },
+  submitText: { color: '#fff', fontSize: 16, fontFamily: 'GothamBold' },
+  detailBox: { marginBottom: 12, backgroundColor: '#FAFAFA', padding: 12, borderRadius: 10, borderLeftWidth: 3, borderLeftColor: GOLD },
+  modalLabel: { fontWeight: '600', fontSize: 14, marginBottom: 4, color: '#333' },
+  modalText: { fontSize: 14, color: '#555' },
 });
